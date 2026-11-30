@@ -409,8 +409,9 @@ abstract class Query implements QueryInterface
         $paymentClientId  = $paymentTransaction->getPayment()->getClientId();
         $responseClientId = $response->getPaymentClientId();
 
-        if (     strlen($responseClientId) > 0
-            &&   $paymentClientId != $responseClientId)
+        // Compared as strings: "12" and "12.0" or "1e1" are different ids
+        if (     strlen((string) $responseClientId) > 0
+            &&   (string) $paymentClientId !== (string) $responseClientId)
         {
             throw new ValidationException("Response clientId '{$responseClientId}' does " .
                                           "not match Payment clientId '{$paymentClientId}'");

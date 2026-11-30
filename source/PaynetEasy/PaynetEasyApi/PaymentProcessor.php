@@ -242,8 +242,8 @@ class PaymentProcessor
             $failed[] = 'paynet-order-id';
         }
 
-        if (strlen($field('merchant-order-id')) > 0
-            && $field('merchant-order-id') !== (string) $payment->getClientId())
+        // The answer must name the order, and the amount and currency when the payment knows them
+        if ($field('merchant-order-id') !== (string) $payment->getClientId())
         {
             $failed[] = 'merchant-order-id';
         }
@@ -254,15 +254,14 @@ class PaymentProcessor
             $failed[] = 'transaction-type';
         }
 
-        if (strlen($field('amount')) > 0
+        if (is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0
             && (   !is_numeric($field('amount'))
                 || round((float) $field('amount') * 100) != round((float) $payment->getAmount() * 100)))
         {
             $failed[] = 'amount';
         }
 
-        if (strlen($field('currency')) > 0
-            && strlen(trim((string) $payment->getCurrency())) > 0
+        if (strlen(trim((string) $payment->getCurrency())) > 0
             && strtoupper($field('currency')) !== strtoupper(trim((string) $payment->getCurrency())))
         {
             $failed[] = 'currency';

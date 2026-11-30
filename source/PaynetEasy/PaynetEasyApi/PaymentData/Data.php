@@ -86,7 +86,7 @@ class Data implements Serializable
      */
     public function unserialize($serialized)
     {
-        $this->__unserialize((array) unserialize($serialized));
+        $this->__unserialize((array) unserialize($serialized, array('allowed_classes' => false)));
     }
 
     /**
@@ -98,6 +98,12 @@ class Data implements Serializable
     {
         foreach ($objectData as $propertyName => $propertyValue)
         {
+            // Only the properties of this class are restored
+            if (!is_string($propertyName) || !property_exists($this, $propertyName))
+            {
+                continue;
+            }
+
             $this->{$propertyName} = $propertyValue;
         }
     }
