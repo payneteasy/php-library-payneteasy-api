@@ -33,7 +33,7 @@ class PaynetException extends Exception implements Serializable
      */
     public function unserialize($serialized)
     {
-        $this->__unserialize((array) unserialize($serialized));
+        $this->__unserialize((array) unserialize($serialized, array('allowed_classes' => false)));
     }
 
     /**

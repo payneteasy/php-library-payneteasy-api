@@ -196,7 +196,7 @@ class Validator
         }
         elseif ($failOnError === true)
         {
-            throw new ValidationException("Value '{$value}' does not match rule '{$rule}'");
+            throw new ValidationException("Value does not match rule '{$rule}'");
         }
         else
         {
@@ -215,7 +215,7 @@ class Validator
         }
         elseif ($failOnError === true)
         {
-            throw new ValidationException("Value '{$value}' does not match regular expression '{$regExp}'");
+            throw new ValidationException("Value does not match regular expression '{$regExp}'");
         }
         else
         {
