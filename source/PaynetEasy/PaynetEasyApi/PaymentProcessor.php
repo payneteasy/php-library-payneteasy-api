@@ -173,6 +173,15 @@ class PaymentProcessor
 
             if ($paymentTransaction->isApproved() && $this->confirmApprovedCallback)
             {
+                // A refund or chargeback notification is not an approved payment:
+                // it is not confirmed and does not reach the shop as approved
+                if (in_array($callbackResponse->getType(), array('reversal', 'chargeback'), true))
+                {
+                    $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
+                    throw new ValidationException("Callback of type '{$callbackResponse->getType()}' " .
+                                                  "is not a payment approval");
+                }
+
                 $this->confirmApprovedStatus($paymentTransaction);
             }
         }

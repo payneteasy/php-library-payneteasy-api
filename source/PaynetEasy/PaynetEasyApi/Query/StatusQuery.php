@@ -5,6 +5,7 @@ use PaynetEasy\PaynetEasyApi\Query\Prototype\Query;
 use PaynetEasy\PaynetEasyApi\Util\Validator;
 use PaynetEasy\PaynetEasyApi\PaymentData\PaymentTransaction;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
+use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
 
 /**
  * @see http://wiki.payneteasy.com/index.php/PnE:Sale_Transactions#Payment_status
@@ -49,6 +50,45 @@ class StatusQuery extends Query
      * {@inheritdoc}
      */
     static protected $successResponseType = 'status-response';
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function validateResponseOnSuccess(PaymentTransaction $paymentTransaction, Response $response)
+    {
+        parent::validateResponseOnSuccess($paymentTransaction, $response);
+        $this->validatePaynetId($paymentTransaction, $response);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function validateResponseOnError(PaymentTransaction $paymentTransaction, Response $response)
+    {
+        parent::validateResponseOnError($paymentTransaction, $response);
+        $this->validatePaynetId($paymentTransaction, $response);
+    }
+
+    /**
+     * The status is asked for one payment: the answer about another payment
+     * must not change the transaction or replace the stored PaynetEasy id.
+     *
+     * @param       PaymentTransaction      $paymentTransaction     Payment transaction
+     * @param       Response                $response               Query response
+     *
+     * @throws      ValidationException                             The answer names another payment
+     */
+    protected function validatePaynetId(PaymentTransaction $paymentTransaction, Response $response)
+    {
+        $paymentPaynetId  = (string) $paymentTransaction->getPayment()->getPaynetId();
+        $responsePaynetId = trim((string) $response->getPaymentPaynetId());
+
+        if (strlen($responsePaynetId) > 0 && $responsePaynetId !== $paymentPaynetId)
+        {
+            throw new ValidationException("Response paynet id '{$responsePaynetId}' does " .
+                                          "not match Payment paynet id '{$paymentPaynetId}'");
+        }
+    }
 
     /**
      * {@inheritdoc}

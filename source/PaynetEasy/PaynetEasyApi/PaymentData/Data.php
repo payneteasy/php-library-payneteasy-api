@@ -4,6 +4,7 @@ namespace PaynetEasy\PaynetEasyApi\PaymentData;
 
 use PaynetEasy\PaynetEasyApi\Util\StringHelper;
 use PaynetEasy\PaynetEasyApi\Util\PropertyAccessor;
+use PaynetEasy\PaynetEasyApi\Util\Serialization;
 
 use Serializable;
 use RuntimeException;
@@ -86,7 +87,7 @@ class Data implements Serializable
      */
     public function unserialize($serialized)
     {
-        $this->__unserialize((array) unserialize($serialized, array('allowed_classes' => false)));
+        $this->__unserialize((array) Serialization::unserialize($serialized));
     }
 
     /**
