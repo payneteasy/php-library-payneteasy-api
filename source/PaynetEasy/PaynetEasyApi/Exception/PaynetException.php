@@ -1,6 +1,7 @@
 <?php
 namespace PaynetEasy\PaynetEasyApi\Exception;
 
+use PaynetEasy\PaynetEasyApi\Util\Serialization;
 use Serializable;
 use Exception;
 
@@ -33,7 +34,7 @@ class PaynetException extends Exception implements Serializable
      */
     public function unserialize($serialized)
     {
-        $this->__unserialize((array) unserialize($serialized, array('allowed_classes' => false)));
+        $this->__unserialize((array) Serialization::unserialize($serialized));
     }
 
     /**
