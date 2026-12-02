@@ -264,7 +264,8 @@ class Payment extends Data
      */
     public function getAmountInCents()
     {
-        return (string) ($this->getAmount() * 100);
+        // An integer: a float product like 19.99 * 100 may print as 1998.9999999999998
+        return (string) (int) round((float) $this->getAmount() * 100);
     }
 
     /**
