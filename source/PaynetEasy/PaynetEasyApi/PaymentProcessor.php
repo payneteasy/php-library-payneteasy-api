@@ -171,17 +171,18 @@ class PaymentProcessor
             $this->getCallback($callbackResponse->getType())
                  ->processCallback($paymentTransaction, $callbackResponse);
 
+            // A refund or chargeback notification is not an approved payment: it does not
+            // reach the shop as approved, also when the confirmation is turned off
+            if (    $paymentTransaction->isApproved()
+                &&  in_array($callbackResponse->getType(), array('reversal', 'chargeback'), true))
+            {
+                $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
+                throw new ValidationException("Callback of type '{$callbackResponse->getType()}' " .
+                                              "is not a payment approval");
+            }
+
             if ($paymentTransaction->isApproved() && $this->confirmApprovedCallback)
             {
-                // A refund or chargeback notification is not an approved payment:
-                // it is not confirmed and does not reach the shop as approved
-                if (in_array($callbackResponse->getType(), array('reversal', 'chargeback'), true))
-                {
-                    $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-                    throw new ValidationException("Callback of type '{$callbackResponse->getType()}' " .
-                                                  "is not a payment approval");
-                }
-
                 $this->confirmApprovedStatus($paymentTransaction);
             }
         }
@@ -224,6 +225,15 @@ class PaymentProcessor
     {
         $payment = $paymentTransaction->getPayment();
 
+        // Without the amount and currency of the payment the approval can not be compared
+        // with the order: it is not confirmed
+        if (    !(is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0)
+            ||  strlen(trim((string) $payment->getCurrency())) === 0)
+        {
+            $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
+            throw new ValidationException('Payment status was not confirmed: the payment has no amount or currency to compare');
+        }
+
         try
         {
             $request  = $this->getQuery('status')->createRequest($paymentTransaction);
@@ -263,15 +273,13 @@ class PaymentProcessor
             $failed[] = 'transaction-type';
         }
 
-        if (is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0
-            && (   !is_numeric($field('amount'))
-                || round((float) $field('amount') * 100) != round((float) $payment->getAmount() * 100)))
+        if (   !is_numeric($field('amount'))
+            || round((float) $field('amount') * 100) != round((float) $payment->getAmount() * 100))
         {
             $failed[] = 'amount';
         }
 
-        if (strlen(trim((string) $payment->getCurrency())) > 0
-            && strtoupper($field('currency')) !== strtoupper(trim((string) $payment->getCurrency())))
+        if (strtoupper($field('currency')) !== strtoupper(trim((string) $payment->getCurrency())))
         {
             $failed[] = 'currency';
         }

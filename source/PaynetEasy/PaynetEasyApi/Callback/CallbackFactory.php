@@ -15,6 +15,9 @@ class CallbackFactory implements CallbackFactoryInterface
     static protected $allowedPaynetEasyCallbackTypes = array
     (
         'sale',
+        'preauth',
+        'capture',
+        'transfer',
         'reversal',
         'chargeback'
     );

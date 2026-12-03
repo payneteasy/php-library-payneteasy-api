@@ -5,6 +5,7 @@ namespace PaynetEasy\PaynetEasyApi\Query\Prototype;
 use PaynetEasy\PaynetEasyApi\PaymentData\PaymentTransaction;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
 use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
+use RuntimeException;
 
 class PaymentQuery extends Query
 {

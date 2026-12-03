@@ -6,6 +6,21 @@ use PaynetEasy\PaynetEasyApi\PaymentData\QueryConfig;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
 use PaynetEasy\PaynetEasyApi\PaymentProcessor;
 
+/*
+ * The examples are for a local test only: they keep the transaction in the session
+ * and have no access checks. They do not run on a public server.
+ */
+if (    PHP_SAPI !== 'cli'
+    &&  PHP_SAPI !== 'cli-server'
+    &&  !in_array(isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '', array('127.0.0.1', '::1'), true))
+{
+    header('HTTP/1.1 403 Forbidden');
+    exit('The examples run on a local test server only.');
+}
+
+// The addresses of the example use https when the page is opened over https
+$exampleScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+
 /**
  * Returns the configuration for the requests
  *
@@ -42,13 +57,13 @@ $getQueryConfig = function()
          * @see http://wiki.payneteasy.com/index.php/PnE:Sale_Transactions#3D_redirect
          * @see http://wiki.payneteasy.com/index.php/PnE:Payment_Form_integration#Payment_Form_final_redirect
          */
-        'redirect_url'              => "http://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=processCustomerReturn",
+        'redirect_url'              => "{$GLOBALS['exampleScheme']}://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=processCustomerReturn",
         /**
          * URL the customer is redirected to after the request
          *
          * @see http://wiki.payneteasy.com/index.php/PnE:Merchant_Callbacks
          */
-        'callback_url'              => "http://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=processPaynetEasyCallback",
+        'callback_url'              => "{$GLOBALS['exampleScheme']}://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=processPaynetEasyCallback",
         /**
          * Library mode: sandbox, production
          *
@@ -105,7 +120,7 @@ $savePaymentTransaction = function(PaymentTransaction $paymentTransaction)
 $displayWaitPage = function()
 {
     // NOTE: HTTP_HOST is client-controlled, use a configured base URL in production
-    $formAction = "http://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=updateStatus";
+    $formAction = "{$GLOBALS['exampleScheme']}://{$_SERVER['HTTP_HOST']}{$_SERVER['SCRIPT_NAME']}?stage=updateStatus";
     include(__DIR__ . '/waitPage.php');
     exit;
 };

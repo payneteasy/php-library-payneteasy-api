@@ -16,13 +16,26 @@ implements  QueryFactoryInterface
     static protected $queryInterface = 'PaynetEasy\PaynetEasyApi\Query\QueryInterface';
 
     /**
+     * Query names that have a query class: no other class is loaded for a name
+     *
+     * @var     array
+     */
+    static protected $allowedQueries = array
+    (
+        'account-verification', 'capture', 'create-card-ref', 'get-card-info', 'make-rebill',
+        'preauth-form', 'preauth', 'return', 'sale-form', 'sale', 'status',
+        'sync-account-verification', 'transfer-by-ref', 'transfer-form'
+    );
+
+    /**
      * {@inheritdoc}
      */
     public function getQuery($apiQueryName)
     {
         $queryClass = __NAMESPACE__ . '\\' . StringHelper::camelize($apiQueryName) . 'Query';
 
-        if (class_exists($queryClass, true))
+        if (    in_array(str_replace('_', '-', strtolower((string) $apiQueryName)), static::$allowedQueries, true)
+            &&  class_exists($queryClass, true))
         {
             return $this->instantiateQuery($queryClass, $apiQueryName);
         }
