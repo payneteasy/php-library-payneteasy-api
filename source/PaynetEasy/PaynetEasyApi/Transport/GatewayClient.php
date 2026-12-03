@@ -125,17 +125,17 @@ class GatewayClient implements GatewayClientInterface
     {
         $validationErrors = array();
 
-        if (strlen($request->getApiMethod()) == 0)
+        if (strlen((string) $request->getApiMethod()) == 0)
         {
             $validationErrors[] = 'Request api method is empty';
         }
 
-        if (strlen($request->getEndPoint()) == 0 && strlen($request->getEndPointGroup()) === 0)
+        if (strlen((string) $request->getEndPoint()) == 0 && strlen((string) $request->getEndPointGroup()) === 0)
         {
             $validationErrors[] = 'Request end point is empty and request end point group is empty. Set one of them.';
         }
 
-        if (strlen($request->getEndPoint()) > 0 && strlen($request->getEndPointGroup()) > 0)
+        if (strlen((string) $request->getEndPoint()) > 0 && strlen((string) $request->getEndPointGroup()) > 0)
         {
             $validationErrors[] = 'Request end point was set and request end point group was set. Set only one of them.';
         }
@@ -175,7 +175,7 @@ class GatewayClient implements GatewayClientInterface
             $apiMethod = $request->getApiMethod();
         }
 
-        if (strlen($request->getEndPointGroup()) > 0)
+        if (strlen((string) $request->getEndPointGroup()) > 0)
         {
             $endPoint = "group/{$request->getEndPointGroup()}";
         }

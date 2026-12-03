@@ -64,26 +64,13 @@ abstract class AbstractCallback implements CallbackInterface
      */
     public function processCallback(PaymentTransaction $paymentTransaction, CallbackResponse $callbackResponse)
     {
-        try
-        {
-            $this->validateCallback($paymentTransaction, $callbackResponse);
-        }
-        catch (Exception $e)
-        {
-            $paymentTransaction
-                ->addError($e)
-                ->setStatus(PaymentTransaction::STATUS_ERROR)
-            ;
+        // A callback that did not pass the checks (e.g. without a valid signature)
+        // does not change the transaction: anybody can send such a request
+        $this->validateCallback($paymentTransaction, $callbackResponse);
 
-            throw $e;
-        }
-
+        // A checked callback with the status "error" is a final result of the payment,
+        // like "declined": the transaction gets the status, no exception is thrown
         $this->updatePaymentTransaction($paymentTransaction, $callbackResponse);
-
-        if ($callbackResponse->isError())
-        {
-            throw $callbackResponse->getError();
-        }
 
         return $callbackResponse;
     }
@@ -115,7 +102,7 @@ abstract class AbstractCallback implements CallbackInterface
      */
     public function validateQueryConfig(PaymentTransaction $paymentTransaction)
     {
-        if(strlen($paymentTransaction->getQueryConfig()->getSigningKey()) === 0)
+        if(strlen((string) $paymentTransaction->getQueryConfig()->getSigningKey()) === 0)
         {
             throw new ValidationException("Property 'signingKey' does not defined in PaymentTransaction property 'queryConfig'");
         }

@@ -374,12 +374,12 @@ abstract class Query implements QueryInterface
     {
         $queryConfig = $paymentTransaction->getQueryConfig();
 
-        if(strlen($queryConfig->getSigningKey()) === 0)
+        if(strlen((string) $queryConfig->getSigningKey()) === 0)
         {
             throw new ValidationException("Property 'signingKey' does not defined in PaymentTransaction property 'queryConfig'");
         }
 
-        if (strlen($queryConfig->getEndPoint()) == 0 && strlen($queryConfig->getEndPointGroup()) === 0)
+        if (strlen((string) $queryConfig->getEndPoint()) == 0 && strlen((string) $queryConfig->getEndPointGroup()) === 0)
         {
             throw new ValidationException(
                 "Properties 'endPont' and 'endPointGroup' do not defined in " .
@@ -387,7 +387,7 @@ abstract class Query implements QueryInterface
             );
         }
 
-        if (strlen($queryConfig->getEndPoint()) > 0 && strlen($queryConfig->getEndPointGroup()) > 0)
+        if (strlen((string) $queryConfig->getEndPoint()) > 0 && strlen((string) $queryConfig->getEndPointGroup()) > 0)
         {
             throw new ValidationException(
                 "Property 'endPont' was set and property 'endPointGroup' was set in " .

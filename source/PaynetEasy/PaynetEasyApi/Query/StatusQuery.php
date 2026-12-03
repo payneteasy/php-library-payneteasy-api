@@ -58,6 +58,27 @@ class StatusQuery extends Query
     {
         parent::validateResponseOnSuccess($paymentTransaction, $response);
         $this->validatePaynetId($paymentTransaction, $response);
+
+        // An approval is for the amount and currency of the payment, when the payment
+        // knows them and the answer names them
+        if ($response->getStatus() === PaymentTransaction::STATUS_APPROVED)
+        {
+            $payment  = $paymentTransaction->getPayment();
+            $amount   = isset($response['amount'])   && is_scalar($response['amount'])   ? trim((string) $response['amount'])   : '';
+            $currency = isset($response['currency']) && is_scalar($response['currency']) ? trim((string) $response['currency']) : '';
+
+            if (    is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0 && $amount !== ''
+                &&  (!is_numeric($amount) || round((float) $amount * 100) != round((float) $payment->getAmount() * 100)))
+            {
+                throw new ValidationException("Approved amount '{$amount}' does not equal the payment amount");
+            }
+
+            if (    strlen(trim((string) $payment->getCurrency())) > 0 && $currency !== ''
+                &&  strtoupper($currency) !== strtoupper(trim((string) $payment->getCurrency())))
+            {
+                throw new ValidationException("Approved currency '{$currency}' does not equal the payment currency");
+            }
+        }
     }
 
     /**

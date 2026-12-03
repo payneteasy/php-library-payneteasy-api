@@ -109,18 +109,19 @@ class Validator
      */
     static protected $ruleRegExps = array
     (
-        self::PHONE                 => '#^[0-9\-\+\(\)\s]{6,15}$#i',
+        // The lengths are counted in characters (u): a Cyrillic letter is one character
+        self::PHONE                 => '#^[0-9\-\+\(\)\s]{6,15}$#iu',
         self::AMOUNT                => '#^[0-9\.]{1,11}$#i',
         self::CURRENCY              => '#^[A-Z]{1,3}$#i',
-        self::CVV2                  => '#^[\S\s]{3,4}$#i',
-        self::ZIP_CODE              => '#^[\S\s]{1,10}$#i',
+        self::CVV2                  => '#^[\S\s]{3,4}$#iu',
+        self::ZIP_CODE              => '#^[\S\s]{1,10}$#iu',
         self::YEAR                  => '#^[0-9]{1,2}$#i',
         self::DATE                  => '#^[0-9]{6}$#i',
         self::SSN                   => '#^[0-9]{1,4}$#i',
         self::CREDIT_CARD_NUMBER    => '#^[0-9]{1,20}$#i',
-        self::ID                    => '#^[\S\s]{1,20}$#i',
-        self::MEDIUM_STRING         => '#^[\S\s]{1,50}$#i',
-        self::LONG_STRING           => '#^[\S\s]{1,128}$#i'
+        self::ID                    => '#^[\S\s]{1,20}$#iu',
+        self::MEDIUM_STRING         => '#^[\S\s]{1,50}$#iu',
+        self::LONG_STRING           => '#^[\S\s]{1,128}$#iu'
     );
 
     /**
