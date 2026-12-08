@@ -1,0 +1,6 @@
+# Not part of the package that composer installs
+/doc export-ignore
+/example export-ignore
+/test export-ignore
+/.travis.yml export-ignore
+/.gitattributes export-ignore

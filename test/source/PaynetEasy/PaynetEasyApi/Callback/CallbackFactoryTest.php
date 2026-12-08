@@ -39,7 +39,7 @@ class CallbackFactoryTest extends \PHPUnit_Framework_TestCase
 
     /**
      * @expectedException RuntimeException
-     * @expectedExceptionMessage Unknown callback class 'PaynetEasy\PaynetEasyApi\Callback\UnknownCallback' for callback with type 'unknown'
+     * @expectedExceptionMessage Unknown callback class for callback with type 'unknown'
      */
     public function testGetQueryWithUnknownClass()
     {
@@ -50,7 +50,7 @@ class CallbackFactoryTest extends \PHPUnit_Framework_TestCase
      * Class exists, but callback type is not in the allow-list of the default factory
      *
      * @expectedException RuntimeException
-     * @expectedExceptionMessage Unknown callback class 'PaynetEasy\PaynetEasyApi\Callback\FakeCallback' for callback with type 'fake'
+     * @expectedExceptionMessage Unknown callback class for callback with type 'fake'
      */
     public function testGetCallbackWithNotAllowedType()
     {

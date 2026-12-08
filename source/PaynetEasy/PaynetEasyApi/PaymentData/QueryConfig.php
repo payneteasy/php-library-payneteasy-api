@@ -140,11 +140,13 @@ class QueryConfig extends Data
     }
 
     /**
-     * Get merchant end point group
+     * Set merchant end point group
      *
-     * @return      integer
+     * @param       integer     $endPointGroup      Merchant end point group
+     *
+     * @return      self
      */
-    function setEndPointGroup($endPointGroup) {
+    public function setEndPointGroup($endPointGroup) {
         if (strlen((string) $this->getEndPoint()) > 0)
         {
             throw new RuntimeException(
@@ -153,6 +155,8 @@ class QueryConfig extends Data
         }
 
         $this->endPointGroup = (int) $endPointGroup;
+
+        return $this;
     }
 
     /**

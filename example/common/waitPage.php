@@ -1,3 +1,4 @@
+<?php if (!isset($formAction)) { exit; } // the page is included by the examples only ?>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>

@@ -44,4 +44,30 @@ class RegionFinderTest extends \PHPUnit_Framework_TestCase
     {
         RegionFinder::getStateCode('New Jork');
     }
+
+    public function testMilitaryStatesAndNewCountries()
+    {
+        foreach (array('AA', 'AE', 'AP', 'MP') as $state)
+        {
+            $this->assertTrue(RegionFinder::hasStateByCode($state));
+        }
+
+        foreach (array('SS', 'CW', 'SX', 'BQ') as $country)
+        {
+            $this->assertTrue(RegionFinder::hasCountryByCode($country));
+        }
+    }
+
+    public function testStateNamesOfCountriesWithTheSameCode()
+    {
+        $this->assertEquals('WA', RegionFinder::getStateCode('Western Australia'));
+        $this->assertEquals('WA', RegionFinder::getStateCode('Washington'));
+        $this->assertTrue(RegionFinder::hasStateByName('Northern Territory'));
+    }
+
+    public function testStateIsCheckedForTheCountry()
+    {
+        $this->assertTrue(RegionFinder::hasStateByCode('NSW', 'AU'));
+        $this->assertFalse(RegionFinder::hasStateByCode('NSW', 'US'));
+    }
 }

@@ -157,6 +157,8 @@ class Response extends ArrayObject
      */
     public function getStatus()
     {
+        // The gateway answers to payment form and asynchronous requests without a status:
+        // such an answer is "processing", the result comes with the status request or the callback
         if (   !strlen($this->getString('status'))
             && !in_array($this->getType(), array('validation-error', 'error')))
         {

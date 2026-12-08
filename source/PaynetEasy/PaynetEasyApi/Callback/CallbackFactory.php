@@ -59,7 +59,10 @@ class CallbackFactory implements CallbackFactoryInterface
             return $this->instantiateCallback(__NAMESPACE__ . '\\PaynetEasyCallback', $callbackType);
         }
 
-        throw new RuntimeException("Unknown callback class '{$callbackClass}' for callback with type '{$callbackType}'");
+        // The type comes from an unsigned request: only a short safe part of it goes to the message
+        $shownType = substr(preg_replace('/[^\w.-]/', '', (string) $callbackType), 0, 32);
+
+        throw new RuntimeException("Unknown callback class for callback with type '{$shownType}'");
     }
 
     /**

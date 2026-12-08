@@ -69,6 +69,48 @@ class PaymentProcessorTest extends \PHPUnit_Framework_TestCase
         $this->assertTrue($handlerCalled);
     }
 
+    /**
+     * An approved status answer without the amount or the currency of the payment is refused
+     *
+     * @dataProvider testApprovedStatusWithoutAmountProvider
+     */
+    public function testApprovedStatusWithoutAmount(array $responseData)
+    {
+        $handlerCalled = false;
+        $handler  = function(Exception $e) use (&$handlerCalled)
+        {
+            $handlerCalled = true;
+        };
+
+        FakeGatewayClient::$response = new Response($responseData);
+
+        $this->object->setHandler(PaymentProcessor::HANDLER_CATCH_EXCEPTION, $handler);
+        $this->object->setGatewayClient(new FakeGatewayClient);
+
+        $this->object->executeQuery('status', $this->getPaymentTransaction());
+
+        $this->assertTrue($handlerCalled);
+    }
+
+    public function testApprovedStatusWithoutAmountProvider()
+    {
+        $base = array
+        (
+            'status'            => 'approved',
+            'type'              => 'status-response',
+            'paynet-order-id'   => '_',
+            'merchant-order-id' => '_',
+            'serial-number'     => '_'
+        );
+
+        return array
+        (
+            array($base + array('currency' => 'USD')),
+            array($base + array('amount' => '99.1')),
+            array($base + array('amount' => '10.00', 'currency' => 'USD'))
+        );
+    }
+
     public function testExecuteQueryProvider()
     {
         return(array(
@@ -81,7 +123,9 @@ class PaymentProcessorTest extends \PHPUnit_Framework_TestCase
                 'type'              => 'status-response',
                 'paynet-order-id'   => '_',
                 'merchant-order-id' => '_',
-                'serial-number'     => '_'
+                'serial-number'     => '_',
+                'amount'            => '99.1',
+                'currency'          => 'USD'
             ),
             PaymentProcessor::HANDLER_FINISH_PROCESSING
         ),

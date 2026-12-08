@@ -51,4 +51,36 @@ class ValidatorTest extends \PHPUnit_Framework_TestCase
             array('23e2derf3f4',            Validator::ID,          true)
         );
     }
+
+    public function testLineBreakAtTheEndIsRefused()
+    {
+        $this->assertFalse(Validator::validateByRule("USD\n", Validator::CURRENCY, false));
+        $this->assertFalse(Validator::validateByRule("12\n", Validator::YEAR, false));
+        $this->assertFalse(Validator::validateByRule("10.5\n", Validator::AMOUNT, false));
+    }
+
+    public function testAmountFormat()
+    {
+        $this->assertTrue(Validator::validateByRule('10.5', Validator::AMOUNT, false));
+        $this->assertTrue(Validator::validateByRule('100', Validator::AMOUNT, false));
+        $this->assertFalse(Validator::validateByRule('...', Validator::AMOUNT, false));
+        $this->assertFalse(Validator::validateByRule('1.2.3', Validator::AMOUNT, false));
+    }
+
+    public function testMonthIsCheckedStrictly()
+    {
+        $this->assertTrue(Validator::validateByRule('07', Validator::MONTH, false));
+        $this->assertTrue(Validator::validateByRule(12, Validator::MONTH, false));
+        $this->assertFalse(Validator::validateByRule('1e1', Validator::MONTH, false));
+        $this->assertFalse(Validator::validateByRule('13', Validator::MONTH, false));
+    }
+
+    public function testValueNotInUtf8IsCheckedInBytes()
+    {
+        $cp1251 = mb_convert_encoding(str_repeat("\xD0\x96", 40), 'Windows-1251', 'UTF-8');
+
+        $this->assertTrue(Validator::validateByRule($cp1251, Validator::MEDIUM_STRING, false));
+        $this->assertFalse(Validator::validateByRule($cp1251 . $cp1251, Validator::MEDIUM_STRING, false));
+        $this->assertFalse(Validator::validateByRule(array('a'), Validator::MEDIUM_STRING, false));
+    }
 }

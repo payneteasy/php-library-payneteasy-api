@@ -10,6 +10,8 @@
 After the payment has been processed by PaynetEasy, processing result data is sent to the merchant service using a callback. This is done to allow payment to be processed by merchant service regardless of whether user was correctly redirected from PaynetEasy gateway or not. Processing of this data is the same as processing for [sale-form, preauth-form and transfer-form](05-payment-form-integration.md) flows, it is described in the [basic library usage example](../00-basic-tutorial.md#stage_2).
 When processing the payment, the library validates presence of the required fields in callback data first, and then it matches some fields of the payment to fields of the callback. After these validations, **status** field is updated in the payment object.
 
+Callbacks of the types **reversal** and **chargeback** (a refund and a chargeback of a paid payment) are not payment results: the library does not change the payment by them, whatever their status is, and does not pass them to the shop as a payment result. They are processed by the merchant service on its own.
+
 ##### Mandatory callback parameters
 
 Request field       |Payment property chain to match

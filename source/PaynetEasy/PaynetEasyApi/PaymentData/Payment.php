@@ -541,6 +541,10 @@ class Payment extends Data
     /**
      * True, is payment is paid up
      *
+     * The payment status is the requested operation (preauth, capture), not its result:
+     * it stays after a declined or failed request. The result of the operation is the
+     * status of the payment transaction (PaymentTransaction::isApproved()).
+     *
      * @return      boolean
      */
     public function isPaid()
@@ -549,7 +553,8 @@ class Payment extends Data
     }
 
     /**
-     * True, if funds returned to customer
+     * True, if a return of funds is requested (the result of the return is the
+     * status of the payment transaction, see isPaid())
      */
     public function isReturned()
     {

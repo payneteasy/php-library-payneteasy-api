@@ -6,6 +6,10 @@ use PaynetEasy\PaynetEasyApi\Util\StringHelper;
 use PaynetEasy\PaynetEasyApi\Util\PropertyAccessor;
 use PaynetEasy\PaynetEasyApi\Util\Serialization;
 
+use PaynetEasy\PaynetEasyApi\Exception\PaynetException;
+
+use Exception;
+use ReflectionProperty;
 use Serializable;
 use RuntimeException;
 
@@ -67,13 +71,20 @@ class Data implements Serializable
     {
         $objectData = array();
 
+        $sensitive = $this->getSensitiveProperties();
+
         foreach ($this as $propertyName => $propertyValue)
         {
+            if (in_array($propertyName, $sensitive, true))
+            {
+                continue;
+            }
+
             if (    is_scalar($propertyValue)
                 ||  is_array($propertyValue)
                 ||  $propertyValue instanceof Serializable)
             {
-                $objectData[$propertyName] = $propertyValue;
+                $objectData[$propertyName] = is_array($propertyValue) ? $this->withoutTraces($propertyValue) : $propertyValue;
             }
         }
 
@@ -91,6 +102,73 @@ class Data implements Serializable
     }
 
     /**
+     * Replaces the errors that keep a stack trace (the exceptions that are not
+     * PaynetException) by PaynetException with the class, message and code of the error:
+     * a serialized transaction (session, database) keeps no stack trace and no call arguments
+     *
+     * @param       array       $values     Property value
+     *
+     * @return      array
+     */
+    protected function withoutTraces(array $values)
+    {
+        foreach ($values as $key => $value)
+        {
+            if ($value instanceof Exception && !($value instanceof PaynetException))
+            {
+                $values[$key] = new PaynetException(get_class($value) . ': ' . $value->getMessage(), (int) $value->getCode());
+            }
+            elseif (is_array($value))
+            {
+                $values[$key] = $this->withoutTraces($value);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Shows the properties for var_dump() and print_r() without the card data: the
+     * card number is masked to its last 4 digits, the other sensitive values are hidden
+     *
+     * @return      array
+     */
+    public function __debugInfo()
+    {
+        $sensitive  = $this->getSensitiveProperties();
+        $info       = array();
+
+        foreach (get_object_vars($this) as $propertyName => $propertyValue)
+        {
+            if (!in_array($propertyName, $sensitive, true) || $propertyValue === null || $propertyValue === '')
+            {
+                $info[$propertyName] = $propertyValue;
+            }
+            elseif ($propertyName === 'creditCardNumber' && is_scalar($propertyValue) && strlen((string) $propertyValue) > 4)
+            {
+                $info[$propertyName] = str_repeat('*', strlen((string) $propertyValue) - 4) . substr((string) $propertyValue, -4);
+            }
+            else
+            {
+                $info[$propertyName] = '***';
+            }
+        }
+
+        return $info;
+    }
+
+    /**
+     * Names of the properties that are never serialized (card data that must not
+     * be stored in a session or a database)
+     *
+     * @return      array
+     */
+    protected function getSensitiveProperties()
+    {
+        return array();
+    }
+
+    /**
      * Restore object from serialized data (PHP 7.4+)
      *
      * @param       array       $objectData     Object data
@@ -99,8 +177,9 @@ class Data implements Serializable
     {
         foreach ($objectData as $propertyName => $propertyValue)
         {
-            // Only the properties of this class are restored
-            if (!is_string($propertyName) || !property_exists($this, $propertyName))
+            // Only the properties of this class are restored (not the static ones)
+            if (!is_string($propertyName) || !property_exists($this, $propertyName)
+                || (new ReflectionProperty($this, $propertyName))->isStatic())
             {
                 continue;
             }

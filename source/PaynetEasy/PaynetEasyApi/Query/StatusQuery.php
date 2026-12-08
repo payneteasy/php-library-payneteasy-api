@@ -59,21 +59,37 @@ class StatusQuery extends Query
         parent::validateResponseOnSuccess($paymentTransaction, $response);
         $this->validatePaynetId($paymentTransaction, $response);
 
-        // An approval is for the amount and currency of the payment, when the payment
-        // knows them and the answer names them
+        // An approval of a payment is for the amount and currency of the payment, when the
+        // payment knows them: the answer must name them (a reversal or a chargeback answer
+        // is for the money returned, its amount is checked only when it is given)
         if ($response->getStatus() === PaymentTransaction::STATUS_APPROVED)
         {
+            $type = strtolower(isset($response['transaction-type']) && is_scalar($response['transaction-type'])
+                               ? trim((string) $response['transaction-type']) : '');
+            $afterPayment = in_array($type, array('reversal', 'chargeback'), true);
+
             $payment  = $paymentTransaction->getPayment();
+
+            // An approved reversal or chargeback is not an approval of the payment (only the
+            // payment of a return request expects a reversal)
+            if ($afterPayment && !($payment->isReturned() && $type === 'reversal'))
+            {
+                throw new ValidationException("Approved answer is for a reversal or a chargeback, " .
+                                              "it is not an approval of the payment");
+            }
+
             $amount   = isset($response['amount'])   && is_scalar($response['amount'])   ? trim((string) $response['amount'])   : '';
             $currency = isset($response['currency']) && is_scalar($response['currency']) ? trim((string) $response['currency']) : '';
 
-            if (    is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0 && $amount !== ''
+            if (    is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0
+                &&  (!$afterPayment || $amount !== '')
                 &&  (!is_numeric($amount) || round((float) $amount * 100) != round((float) $payment->getAmount() * 100)))
             {
                 throw new ValidationException("Approved amount '{$amount}' does not equal the payment amount");
             }
 
-            if (    strlen(trim((string) $payment->getCurrency())) > 0 && $currency !== ''
+            if (    strlen(trim((string) $payment->getCurrency())) > 0
+                &&  (!$afterPayment || $currency !== '')
                 &&  strtoupper($currency) !== strtoupper(trim((string) $payment->getCurrency())))
             {
                 throw new ValidationException("Approved currency '{$currency}' does not equal the payment currency");
