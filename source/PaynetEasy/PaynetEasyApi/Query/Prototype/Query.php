@@ -84,10 +84,15 @@ abstract class Query implements QueryInterface
         }
         catch (Exception $e)
         {
-            $paymentTransaction
-                ->addError($e)
-                ->setStatus(PaymentTransaction::STATUS_ERROR)
-            ;
+            // Only a new transaction gets the status "error": a refused check does not
+            // change an approved or processing transaction (e.g. a repeated click on "Pay")
+            if ($paymentTransaction->isNew())
+            {
+                $paymentTransaction
+                    ->addError($e)
+                    ->setStatus(PaymentTransaction::STATUS_ERROR)
+                ;
+            }
 
             throw $e;
         }
@@ -428,7 +433,7 @@ abstract class Query implements QueryInterface
     {
         $responsePaynetId = $response->getPaymentPaynetId();
 
-        if(strlen($responsePaynetId) > 0)
+        if(strlen((string) $responsePaynetId) > 0)
         {
             $paymentTransaction
                 ->getPayment()

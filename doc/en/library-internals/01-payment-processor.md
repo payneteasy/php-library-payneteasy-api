@@ -155,8 +155,9 @@ $paymentProcessor->setHandlers(array
     {
         print "<pre>";
         print "Exception catched.\n";
-        print "Exception message: '{$exception->getMessage()}'.\n";
-        print "Exception traceback: \n{$exception->getTraceAsString()}\n";
+        // The details go to the log, the page shows no exception text and no trace:
+        error_log('PaynetEasy: ' . $exception->getMessage());
+        print "Payment processing failed. Please try again later.\n";
         print "</pre>";
     }
 ));

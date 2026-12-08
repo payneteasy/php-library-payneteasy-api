@@ -11,8 +11,10 @@ use PaynetEasy\PaynetEasyApi\PaymentProcessor;
  * and have no access checks. They do not run on a public server.
  */
 if (    PHP_SAPI !== 'cli'
-    &&  PHP_SAPI !== 'cli-server'
-    &&  !in_array(isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '', array('127.0.0.1', '::1'), true))
+    &&  !(    PHP_SAPI === 'cli-server'
+          &&  in_array(isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '', array('127.0.0.1', '::1'), true)
+          &&  empty($_SERVER['HTTP_X_FORWARDED_FOR'])
+          &&  empty($_SERVER['HTTP_FORWARDED'])))
 {
     header('HTTP/1.1 403 Forbidden');
     exit('The examples run on a local test server only.');
@@ -46,11 +48,11 @@ $getQueryConfig = function()
          *
          * @see http://wiki.payneteasy.com/index.php/PnE:Introduction#PaynetEasy_Users
          */
-        'login'                     => 'rp-merchant1',
+        'login'                     => getenv('PAYNETEASY_LOGIN') ?: 'YOUR-MERCHANT-LOGIN',
         /**
          * Merchant key for signing requests, issued on connection
          */
-        'signing_key'               => '3FD4E71A-D84E-411D-A613-40A0FB9DED3A',
+        'signing_key'               => getenv('PAYNETEASY_SIGNING_KEY') ?: 'YOUR-SIGNING-KEY',
         /**
          * URL the customer is redirected to after the request
          *
@@ -97,7 +99,8 @@ $loadPaymentTransaction = function()
 {
     if (!empty($_SESSION['payment_transaction']))
     {
-        return unserialize($_SESSION['payment_transaction']);
+        // Only the classes of the payment data are restored
+        return \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
     }
 };
 

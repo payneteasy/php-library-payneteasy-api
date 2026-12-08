@@ -168,18 +168,18 @@ class PaymentProcessor
     {
         try
         {
+            // A refund or chargeback notification is not the result of the payment, whatever
+            // its status is (a declined refund does not decline the paid order): the
+            // transaction is not changed by it and it does not reach the shop as a payment
+            // result, also when the confirmation is turned off
+            if (in_array($callbackResponse->getType(), array('reversal', 'chargeback'), true))
+            {
+                throw new ValidationException("Callback of type '{$callbackResponse->getType()}' " .
+                                              "is not a payment result");
+            }
+
             $this->getCallback($callbackResponse->getType())
                  ->processCallback($paymentTransaction, $callbackResponse);
-
-            // A refund or chargeback notification is not an approved payment: it does not
-            // reach the shop as approved, also when the confirmation is turned off
-            if (    $paymentTransaction->isApproved()
-                &&  in_array($callbackResponse->getType(), array('reversal', 'chargeback'), true))
-            {
-                $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-                throw new ValidationException("Callback of type '{$callbackResponse->getType()}' " .
-                                              "is not a payment approval");
-            }
 
             if ($paymentTransaction->isApproved() && $this->confirmApprovedCallback)
             {
@@ -268,7 +268,7 @@ class PaymentProcessor
         }
 
         if (strlen($field('transaction-type')) > 0
-            && !in_array(strtolower($field('transaction-type')), array('sale', 'preauth', 'capture')))
+            && !in_array(strtolower($field('transaction-type')), array('sale', 'preauth', 'capture', 'transfer')))
         {
             $failed[] = 'transaction-type';
         }

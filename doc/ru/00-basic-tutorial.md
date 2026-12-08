@@ -72,9 +72,8 @@
     (
         // НЕВОЗМОЖНО задать и end_point и end_point_group для одного запроса
         'end_point'                 =>  253,
-        'end_point_group'           =>  140,
-        'login'                     => 'rp-merchant1',
-        'signing_key'               => '3FD4E71A-D84E-411D-A613-40A0FB9DED3A',
+        'login'                     => 'YOUR-MERCHANT-LOGIN',
+        'signing_key'               => 'YOUR-SIGNING-KEY',
         'redirect_url'              => "http://{$_SERVER['HTTP_HOST']}/second_stage.php",
         'gateway_mode'              =>  QueryConfig::GATEWAY_MODE_SANDBOX,
         'gateway_url_sandbox'       => 'https://sandbox.domain.com/paynet/api/v2/',
@@ -117,9 +116,8 @@
     $queryConfig = (new QueryConfig)
         // НЕВОЗМОЖНО задать и setEndPoint и setEndPointGroup для одного запроса
         ->setEndPoint(253)
-        ->setEndPointGroup(140)
-        ->setLogin('rp-merchant1')
-        ->setSigningKey('3FD4E71A-D84E-411D-A613-40A0FB9DED3A')
+        ->setLogin('YOUR-MERCHANT-LOGIN')
+        ->setSigningKey('YOUR-SIGNING-KEY')
         ->setRedirectUrl("http://{$_SERVER['HTTP_HOST']}/second_stage.php")
         ->setGatewayMode(QueryConfig::GATEWAY_MODE_SANDBOX)
         ->setGatewayUrlSandbox('https://sandbox.domain.com/paynet/api/v2/')
@@ -159,8 +157,9 @@
         {
             print "<pre>";
             print "Exception catched.\n";
-            print "Exception message: '{$exception->getMessage()}'.\n";
-            print "Exception traceback: \n{$exception->getTraceAsString()}\n";
+            // The details go to the log, the page shows no exception text and no trace:
+            error_log('PaynetEasy: ' . $exception->getMessage());
+            print "Payment processing failed. Please try again later.\n";
             print "</pre>";
         },
         PaymentProcessor::HANDLER_SAVE_CHANGES      => function(PaymentTransaction $paymentTransaction)
@@ -211,8 +210,10 @@
 
     ```php
     session_start();
-    $paymentTransaction = unserialize($_SESSION['payment_transaction']);
+    $paymentTransaction = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
     ```
+
+    В сохранённой транзакции остаются имя держателя, срок действия карты, адрес и ключ подписи из настроек запроса (номер карты и CVV не сериализуются никогда). Храните её только на сервере (сессия или база данных), не в cookie и не на странице, и восстанавливайте через `Serialization::unserialize()`: он создаёт только классы библиотеки.
 
 3. <a name="stage_2_step_4"></a>Создание сервиса для обработки платежей:
 
@@ -223,8 +224,9 @@
         {
             print "<pre>";
             print "Exception catched.\n";
-            print "Exception message: '{$exception->getMessage()}'.\n";
-            print "Exception traceback: \n{$exception->getTraceAsString()}\n";
+            // The details go to the log, the page shows no exception text and no trace:
+            error_log('PaynetEasy: ' . $exception->getMessage());
+            print "Payment processing failed. Please try again later.\n";
             print "</pre>";
         },
         PaymentProcessor::HANDLER_SAVE_CHANGES      => function(PaymentTransaction $paymentTransaction)

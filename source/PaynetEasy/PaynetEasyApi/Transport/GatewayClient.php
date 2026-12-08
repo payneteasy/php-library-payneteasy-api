@@ -74,7 +74,10 @@ class GatewayClient implements GatewayClientInterface
             $error_message  = "Error occurred. HTTP code: '{$error_code}'";
         }
 
-        curl_close($curl);
+        if (PHP_VERSION_ID < 80000)
+        {
+            curl_close($curl); // no effect since PHP 8.0, deprecated in PHP 8.5
+        }
 
         if (!empty($error_message))
         {

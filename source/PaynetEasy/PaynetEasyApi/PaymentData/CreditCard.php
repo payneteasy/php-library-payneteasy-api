@@ -14,12 +14,9 @@ class CreditCard extends Data
      * The card number and the CVV are never stored: a serialized transaction
      * (session, database) keeps the other card data only
      */
-    public function __serialize()
+    protected function getSensitiveProperties()
     {
-        $objectData = parent::__serialize();
-        unset($objectData['creditCardNumber'], $objectData['cvv2']);
-
-        return $objectData;
+        return array('creditCardNumber', 'cvv2');
     }
 
     /**

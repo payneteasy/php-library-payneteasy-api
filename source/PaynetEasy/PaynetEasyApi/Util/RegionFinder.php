@@ -29,7 +29,8 @@ class RegionFinder
         "SN", "RS", "SC", "SL", "SG", "SK", "SI", "SB", "SO", "ZA", "GS", "ES", "LK", "SD", "SR",
         "SJ", "SZ", "SE", "CH", "SY", "TW", "TJ", "TZ", "TH", "TL", "TG", "TK", "TO", "TT", "TN",
         "TR", "TM", "TC", "TV", "UG", "UA", "AE", "GB", "US", "UM", "UY", "UZ", "VU", "VE", "VN",
-        "VG", "VI", "WF", "EH", "YE", "ZM", "ZW", "EU", "AP", "A2", "A1"
+        "VG", "VI", "WF", "EH", "YE", "ZM", "ZW", "EU", "AP", "A2", "A1",
+        "SS", "CW", "SX", "BQ"
     );
 
     /**
@@ -90,6 +91,8 @@ class RegionFinder
      */
     static protected $usStates = array
     (
+        'AA'    => 'Armed Forces Americas',
+        'AE'    => 'Armed Forces Europe',
         'AK'    => 'Alaska',
         'AL'    => 'Alabama',
         'AR'    => 'Arkansas',
@@ -144,6 +147,8 @@ class RegionFinder
         'WA'    => 'Washington',
         'WI'    => 'Wisconsin',
         'WV'    => 'West Virginia',
+        'MP'    => 'Northern Mariana Islands',
+        'AP'    => 'Armed Forces Pacific',
         'WY'    => 'Wyoming'
     );
 
@@ -176,7 +181,7 @@ class RegionFinder
      */
     static public function hasCountryByCode($countryCode)
     {
-        return in_array($countryCode, static::$countryCodes);
+        return in_array($countryCode, static::$countryCodes, true);
     }
 
     /**
@@ -186,18 +191,27 @@ class RegionFinder
      */
     static public function hasStates($countryCode)
     {
-        return in_array($countryCode, static::$countriesWithStates);
+        return in_array($countryCode, static::$countriesWithStates, true);
     }
 
     /**
      * True, if finder has state by code
      *
      * @param       string      $stateCode      State code
+     * @param       string      $countryCode    Country code, optional
      *
      * @return      boolean
      */
-    static public function hasStateByCode($stateCode)
+    static public function hasStateByCode($stateCode, $countryCode = null)
     {
+        // With the country given, the state must be a state of that country
+        $byCountry = array('AU' => static::$auStates, 'CA' => static::$caStates, 'US' => static::$usStates);
+
+        if ($countryCode !== null && isset($byCountry[$countryCode]))
+        {
+            return array_key_exists($stateCode, $byCountry[$countryCode]);
+        }
+
         return array_key_exists($stateCode, static::getStatesIndexedByCode());
     }
 
@@ -263,7 +277,12 @@ class RegionFinder
     {
         if (empty(static::$statesIndexedByName))
         {
-            static::$statesIndexedByName = array_flip(static::getStatesIndexedByCode());
+            // Every country is flipped on its own: a code used by two countries (WA, NT)
+            // would hide the name of one of them in the merged list
+            foreach (array(static::$auStates, static::$caStates, static::$usStates) as $states)
+            {
+                static::$statesIndexedByName += array_flip($states);
+            }
         }
 
         return static::$statesIndexedByName;

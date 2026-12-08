@@ -293,7 +293,7 @@ class PaymentTransaction extends Data
     /**
      * Get payment transaction payment
      *
-     * @return      string
+     * @return      Payment
      */
     public function getPayment()
     {

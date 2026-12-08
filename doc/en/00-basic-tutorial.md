@@ -72,9 +72,8 @@ Here are examples of code that accomplish both stages. Code that performs second
     (
         // you CAN'T set both end_point and end_point_group for one request
         'end_point'                 =>  253,
-        'end_point_group'           =>  140,
-        'login'                     => 'rp-merchant1',
-        'signing_key'               => '3FD4E71A-D84E-411D-A613-40A0FB9DED3A',
+        'login'                     => 'YOUR-MERCHANT-LOGIN',
+        'signing_key'               => 'YOUR-SIGNING-KEY',
         'redirect_url'              => "http://{$_SERVER['HTTP_HOST']}/second_stage.php",
         'gateway_mode'              =>  QueryConfig::GATEWAY_MODE_SANDBOX,
         'gateway_url_sandbox'       => 'https://sandbox.domain.com/paynet/api/v2/',
@@ -117,9 +116,8 @@ Here are examples of code that accomplish both stages. Code that performs second
     $queryConfig = (new QueryConfig)
         // you CAN'T set both setEndPoint and setEndPointGroup for one request
         ->setEndPoint(253)
-        ->setEndPointGroup(140)
-        ->setLogin('rp-merchant1')
-        ->setSigningKey('3FD4E71A-D84E-411D-A613-40A0FB9DED3A')
+        ->setLogin('YOUR-MERCHANT-LOGIN')
+        ->setSigningKey('YOUR-SIGNING-KEY')
         ->setRedirectUrl("http://{$_SERVER['HTTP_HOST']}/second_stage.php")
         ->setGatewayMode(QueryConfig::GATEWAY_MODE_SANDBOX)
         ->setGatewayUrlSandbox('https://sandbox.domain.com/paynet/api/v2/')
@@ -159,8 +157,9 @@ Here are examples of code that accomplish both stages. Code that performs second
         {
             print "<pre>";
             print "Exception catched.\n";
-            print "Exception message: '{$exception->getMessage()}'.\n";
-            print "Exception traceback: \n{$exception->getTraceAsString()}\n";
+            // The details go to the log, the page shows no exception text and no trace:
+            error_log('PaynetEasy: ' . $exception->getMessage());
+            print "Payment processing failed. Please try again later.\n";
             print "</pre>";
         },
         PaymentProcessor::HANDLER_SAVE_CHANGES      => function(PaymentTransaction $paymentTransaction)
@@ -211,8 +210,10 @@ Here are examples of code that accomplish both stages. Code that performs second
 
     ```php
     session_start();
-    $paymentTransaction = unserialize($_SESSION['payment_transaction']);
+    $paymentTransaction = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
     ```
+
+    The saved transaction keeps the cardholder name, the card expiry, the address and the signing key of the query config (the card number and the CVV are never serialized). Keep it on the server only (session or database), never in a cookie or on a page, and restore it with `Serialization::unserialize()`: it creates only the classes of the library.
 
 3. <a name="stage_2_step_4"></a>Create payment processing service:
 
@@ -223,8 +224,9 @@ Here are examples of code that accomplish both stages. Code that performs second
         {
             print "<pre>";
             print "Exception catched.\n";
-            print "Exception message: '{$exception->getMessage()}'.\n";
-            print "Exception traceback: \n{$exception->getTraceAsString()}\n";
+            // The details go to the log, the page shows no exception text and no trace:
+            error_log('PaynetEasy: ' . $exception->getMessage());
+            print "Payment processing failed. Please try again later.\n";
             print "</pre>";
         },
         PaymentProcessor::HANDLER_SAVE_CHANGES      => function(PaymentTransaction $paymentTransaction)

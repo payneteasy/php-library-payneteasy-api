@@ -9,6 +9,17 @@ namespace PaynetEasy\PaynetEasyApi\PaymentData;
 class RecurrentCard extends Data
 {
     /**
+     * {@inheritdoc}
+     *
+     * The CVV is never stored: a serialized transaction (session, database)
+     * keeps the other card data only
+     */
+    protected function getSensitiveProperties()
+    {
+        return array('cvv2');
+    }
+
+    /**
      * RecurrentCard reference ID
      *
      * @var integer
