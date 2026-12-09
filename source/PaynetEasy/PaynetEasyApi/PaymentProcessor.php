@@ -14,6 +14,8 @@ use PaynetEasy\PaynetEasyApi\Transport\CallbackResponse;
 use PaynetEasy\PaynetEasyApi\Transport\GatewayClient;
 use PaynetEasy\PaynetEasyApi\Query\QueryFactory;
 use PaynetEasy\PaynetEasyApi\Callback\CallbackFactory;
+use PaynetEasy\PaynetEasyApi\Callback\AbstractCallback;
+use PaynetEasy\PaynetEasyApi\Callback\CustomerReturnCallback;
 
 use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
 use RuntimeException;
@@ -102,6 +104,37 @@ class PaymentProcessor
     protected $confirmApprovedCallback = true;
 
     /**
+     * The payment must know its amount and currency to confirm an approval and to
+     * accept a callback. False: the shop checks the paid amount itself, the amount
+     * and the currency are compared only when the payment knows them.
+     *
+     * @var boolean
+     */
+    protected $paymentAmountRequired = true;
+
+    /**
+     * A checked callback with the status "error" ends with an exception
+     *
+     * @var boolean
+     */
+    protected $errorCallbackThrows = false;
+
+    /**
+     * A customer return with the status "processing" is accepted (the shop handles
+     * a not finished payment itself); by default it is refused
+     *
+     * @var boolean
+     */
+    protected $customerReturnProcessingAllowed = false;
+
+    /**
+     * The gateway status answer that confirmed the last approved callback
+     *
+     * @var Response|null
+     */
+    protected $confirmedStatus;
+
+    /**
      * @see PaymentProcessor::setHandlers()
      *
      * @param       array       $handlers         Handlers callbacks
@@ -166,6 +199,9 @@ class PaymentProcessor
      */
     public function processPaynetEasyCallback(CallbackResponse $callbackResponse, PaymentTransaction $paymentTransaction)
     {
+        // The answer of an earlier callback is not shown as the answer for this one
+        $this->confirmedStatus = null;
+
         try
         {
             // A refund or chargeback notification is not the result of the payment, whatever
@@ -198,6 +234,58 @@ class PaymentProcessor
     }
 
     /**
+     * The gateway status answer that confirmed the last approved callback
+     *
+     * @return      Response|null
+     */
+    public function getConfirmedStatus()
+    {
+        return $this->confirmedStatus;
+    }
+
+    /**
+     * @see PaymentProcessor::$paymentAmountRequired
+     *
+     * @param       boolean     $required
+     *
+     * @return      self
+     */
+    public function setPaymentAmountRequired($required)
+    {
+        $this->paymentAmountRequired = (bool) $required;
+
+        return $this;
+    }
+
+    /**
+     * @see PaymentProcessor::$errorCallbackThrows
+     *
+     * @param       boolean     $throws
+     *
+     * @return      self
+     */
+    public function setErrorCallbackThrows($throws)
+    {
+        $this->errorCallbackThrows = (bool) $throws;
+
+        return $this;
+    }
+
+    /**
+     * @see PaymentProcessor::$customerReturnProcessingAllowed
+     *
+     * @param       boolean     $allowed
+     *
+     * @return      self
+     */
+    public function setCustomerReturnProcessingAllowed($allowed)
+    {
+        $this->customerReturnProcessingAllowed = (bool) $allowed;
+
+        return $this;
+    }
+
+    /**
      * Turns the status request after an approved callback on or off.
      *
      * @param       boolean     $confirm        True to confirm approved callbacks
@@ -223,12 +311,16 @@ class PaymentProcessor
      */
     protected function confirmApprovedStatus(PaymentTransaction $paymentTransaction)
     {
+        $this->confirmedStatus = null;
+
         $payment = $paymentTransaction->getPayment();
 
         // Without the amount and currency of the payment the approval can not be compared
         // with the order: it is not confirmed
-        if (    !(is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0)
-            ||  strlen(trim((string) $payment->getCurrency())) === 0)
+        $knowsMoney = is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0
+                   && strlen(trim((string) $payment->getCurrency())) > 0;
+
+        if ($this->paymentAmountRequired && !$knowsMoney)
         {
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
             throw new ValidationException('Payment status was not confirmed: the payment has no amount or currency to compare');
@@ -242,7 +334,7 @@ class PaymentProcessor
         catch (Exception $e)
         {
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-            throw new ValidationException('Payment status was not confirmed by the gateway: ' . $e->getMessage());
+            throw new ValidationException('Payment status was not confirmed by the gateway: ' . $e->getMessage(), 0, $e);
         }
 
         $failed = array();
@@ -273,13 +365,25 @@ class PaymentProcessor
             $failed[] = 'transaction-type';
         }
 
-        if (   !is_numeric($field('amount'))
-            || round((float) $field('amount') * 100) != round((float) $payment->getAmount() * 100))
+        // The signed callback fields do not name the type of the operation: an approval of
+        // a preauth must not confirm the capture of the same payment, so the answer for a
+        // capture must say that it is a capture
+        if (strtolower((string) $paymentTransaction->getProcessorName()) === 'capture'
+            && strtolower($field('transaction-type')) !== 'capture')
+        {
+            $failed[] = 'transaction-type';
+        }
+
+        if (    (    $this->paymentAmountRequired
+                 ||  (is_numeric($payment->getAmount()) && (float) $payment->getAmount() > 0))
+            &&  (   !is_numeric($field('amount'))
+                 || round((float) $field('amount') * 100) != round((float) $payment->getAmount() * 100)))
         {
             $failed[] = 'amount';
         }
 
-        if (strtoupper($field('currency')) !== strtoupper(trim((string) $payment->getCurrency())))
+        if (    ($this->paymentAmountRequired || strlen(trim((string) $payment->getCurrency())) > 0)
+            &&  strtoupper($field('currency')) !== strtoupper(trim((string) $payment->getCurrency())))
         {
             $failed[] = 'currency';
         }
@@ -289,6 +393,8 @@ class PaymentProcessor
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
             throw new ValidationException('Payment status was not confirmed by the gateway: ' . implode(', ', $failed));
         }
+
+        $this->confirmedStatus = $response;
     }
 
     /**
@@ -313,8 +419,21 @@ class PaymentProcessor
      */
     public function getCallback($callbackType)
     {
-        return $this->getCallbackFactory()
-                    ->getCallback($callbackType);
+        $callback = $this->getCallbackFactory()
+                         ->getCallback($callbackType);
+
+        if ($callback instanceof AbstractCallback)
+        {
+            $callback->setPaymentAmountRequired($this->paymentAmountRequired)
+                     ->setErrorCallbackThrows($this->errorCallbackThrows);
+        }
+
+        if ($callback instanceof CustomerReturnCallback)
+        {
+            $callback->setProcessingAllowed($this->customerReturnProcessingAllowed);
+        }
+
+        return $callback;
     }
 
     /**

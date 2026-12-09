@@ -23,8 +23,12 @@ class Serialization
         'PaynetEasy\PaynetEasyApi\PaymentData\QueryConfig',
         'PaynetEasy\PaynetEasyApi\PaymentData\RecurrentCard',
         'PaynetEasy\PaynetEasyApi\Exception\PaynetException',
+        'PaynetEasy\PaynetEasyApi\Exception\PaynetIdUndefined',
         'PaynetEasy\PaynetEasyApi\Exception\RequestException',
         'PaynetEasy\PaynetEasyApi\Exception\ResponseException',
+        'PaynetEasy\PaynetEasyApi\Exception\TransactionHasWrongState',
+        'PaynetEasy\PaynetEasyApi\Exception\TransactionNotFoundByOrderId',
+        'PaynetEasy\PaynetEasyApi\Exception\TransactionNotFoundByPaynetId',
         'PaynetEasy\PaynetEasyApi\Exception\ValidationException',
         'Exception',
         'RuntimeException'

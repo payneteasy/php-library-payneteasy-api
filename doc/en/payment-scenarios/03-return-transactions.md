@@ -32,6 +32,10 @@ login           |queryConfig.login      |Validator::MEDIUM_STRING
 
 This request is used to check payment status. Usually, a series of such requests is required, because payment processingn takes some time. Depending on client authorization type (is 3D Authorization required or not) and payment status, processing of this request may be performed in different ways.
 
+##### Status of a return
+
+To find out what happened to a refund use the query `reversal-status`: it is sent to the gateway as **status**, but its answer may describe a reversal or a chargeback, which the `status` query refuses for a payment (it is not a payment result). Use a separate transaction for it and check the type of the answer (`transaction-type`) yourself: an approved answer of the type `sale` is the payment, not the refund.
+
 ##### Payment update is required
 
 If payment status did not change (**status** field has **processing** value) and there is not need of additional authorization steps, status needs to be called again after some time.

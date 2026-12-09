@@ -52,7 +52,7 @@ login                   |queryConfig.login                  |Validator::MEDIUM_S
 
 Поле запроса            |Цепочка свойств платежа            |Правило валидации
 ------------------------|-----------------------------------|-----------------
-order_desc              |payment.description                |Validator::LONG_STRING
+order_desc              |payment.description                |Validator::DPN_STRING
 source-card-ref-id      |payment.recurrentCardFrom.paynetId |Validator::ID
 cvv2                    |payment.recurrentCardFrom.cvv2     |Validator::CVV2
 redirect_url            |queryConfig.redirectUrl            |Validator::URL

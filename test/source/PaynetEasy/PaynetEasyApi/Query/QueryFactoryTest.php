@@ -28,6 +28,9 @@ class QueryFactoryTest extends \PHPUnit_Framework_TestCase
 
         $this->assertInstanceOf('PaynetEasy\PaynetEasyApi\Query\ReturnQuery',
                                 $this->object->getQuery('return'));
+
+        $this->assertInstanceOf('PaynetEasy\PaynetEasyApi\Query\ReversalStatusQuery',
+                                $this->object->getQuery('reversal-status'));
     }
 
     /**

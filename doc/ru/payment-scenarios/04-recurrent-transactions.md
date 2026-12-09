@@ -64,7 +64,7 @@ login               |queryConfig.login                  |Validator::MEDIUM_STRIN
 Поле запроса        |Цепочка свойств платежа            |Правило валидации
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 amount              |payment.amount                     |Validator::AMOUNT
 currency            |payment.currency                   |Validator::CURRENCY
 ipaddress           |payment.customer.ipAddress         |Validator::IP

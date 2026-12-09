@@ -1,6 +1,7 @@
 <?php
 namespace PaynetEasy\PaynetEasyApi\Transport;
 
+use PaynetEasy\PaynetEasyApi\PaymentData\PaymentTransaction;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
 
 /**
@@ -11,6 +12,16 @@ use PaynetEasy\PaynetEasyApi\Transport\Response;
  */
 class CallbackResponse extends Response
 {
+    /**
+     * Return TRUE if the callback is a reversal or a chargeback
+     *
+     * @return      bool
+     */
+    public function isReversal()
+    {
+        return in_array($this->getType(), array(PaymentTransaction::REVERSAL, PaymentTransaction::CHARGEBACK), true);
+    }
+
     /**
      * Get payment amount
      *

@@ -63,6 +63,7 @@ abstract class CallbackTestPrototype extends \PHPUnit_Framework_TestCase
         $paymentTransaction = $this->getPaymentTransaction();
         $callbackResponse   = new CallbackResponse($callback);
         $this->signCallback($callbackResponse);
+        $this->object->setErrorCallbackThrows(true);
 
         try
         {

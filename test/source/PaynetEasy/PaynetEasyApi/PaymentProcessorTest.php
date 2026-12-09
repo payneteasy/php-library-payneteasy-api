@@ -422,6 +422,43 @@ class PaymentProcessorTest extends \PHPUnit_Framework_TestCase
             ))
         ));
     }
+
+    public function testGetCallbackPassesTheSettingsToTheCallback()
+    {
+        $callback = $this->object->getCallback('sale');
+
+        // the defaults: the amount is required, an error callback does not throw
+        $this->assertTrue($this->property($callback, 'paymentAmountRequired'));
+        $this->assertFalse($this->property($callback, 'errorCallbackThrows'));
+
+        $this->object->setPaymentAmountRequired(false)->setErrorCallbackThrows(true);
+        $callback = $this->object->getCallback('sale');
+
+        $this->assertFalse($this->property($callback, 'paymentAmountRequired'));
+        $this->assertTrue($this->property($callback, 'errorCallbackThrows'));
+    }
+
+    public function testGetCallbackPassesCustomerReturnProcessingSetting()
+    {
+        $this->assertFalse($this->property($this->object->getCallback('customer_return'), 'processingAllowed'));
+
+        $this->object->setCustomerReturnProcessingAllowed(true);
+
+        $this->assertTrue($this->property($this->object->getCallback('customer_return'), 'processingAllowed'));
+    }
+
+    protected function property($object, $name)
+    {
+        $property = new \ReflectionProperty($object, $name);
+        $property->setAccessible(true);
+
+        return $property->getValue($object);
+    }
+
+    public function testGetConfirmedStatusIsEmptyAtStart()
+    {
+        $this->assertNull($this->object->getConfirmedStatus());
+    }
 }
 
 class PublicPaymentProcessor extends PaymentProcessor

@@ -26,6 +26,8 @@ Validator::CREDIT_CARD_NUMBER   |#^[0-9]{1,20}$#i           |Validate value as c
 Validator::ID                   |#^[\S\s]{1,20}$#i          |Validate value as ID (client, paynet, card-ref, etc.)
 Validator::LONG_STRING          |#^[\S\s]{1,128}$#i         |Validate value as long string
 Validator::MEDIUM_STRING        |#^[\S\s]{1,50}$#i          |Validate value as medium string
+Validator::DPN_STRING           |#^[\S\s]{1,65000}$#i       |Validate value as description (up to 65000 characters)
+Validator::BIG_STRING           |#^[\S\s]+$#i              |Validate value as not empty string of any length
 
 Method accepts three parameters:
 * Value to be validated

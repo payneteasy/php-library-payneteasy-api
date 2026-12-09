@@ -48,6 +48,36 @@ class PaymentTransaction extends Data
     const STATUS_ERROR      = 'error';
 
     /**
+     * Transaction type: sale
+     */
+    const SALE              = 'sale';
+    /**
+     * Transaction type: reversal
+     */
+    const REVERSAL          = 'reversal';
+    /**
+     * Transaction type: chargeback
+     */
+    const CHARGEBACK        = 'chargeback';
+    /**
+     * Transaction type: capture
+     */
+    const CAPTURE           = 'capture';
+    /**
+     * Transaction type: preauth
+     */
+    const PREAUTH           = 'preauth';
+
+    /**
+     * Integration method: the card form of the shop
+     */
+    const METHOD_INLINE     = 'inline';
+    /**
+     * Integration method: the payment form of the gateway
+     */
+    const METHOD_FORM       = 'form';
+
+    /**
      * All allowed callback types
      *
      * @var array

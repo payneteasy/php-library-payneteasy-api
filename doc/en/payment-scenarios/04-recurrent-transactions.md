@@ -64,7 +64,7 @@ After executing this request, "**status**" request needs to be polled to update 
 Request field       |Payment property chain             |Validation rule
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 amount              |payment.amount                     |Validator::AMOUNT
 currency            |payment.currency                   |Validator::CURRENCY
 ipaddress           |payment.customer.ipAddress         |Validator::IP

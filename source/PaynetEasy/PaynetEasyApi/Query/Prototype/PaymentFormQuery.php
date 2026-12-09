@@ -18,7 +18,7 @@ abstract class PaymentFormQuery extends PaymentQuery
     (
         // mandatory
         array('client_orderid',         'payment.clientId',                     true,   Validator::ID),
-        array('order_desc',             'payment.description',                  true,   Validator::LONG_STRING),
+        array('order_desc',             'payment.description',                  true,   Validator::DPN_STRING),
         array('amount',                 'payment.amount',                       true,   Validator::AMOUNT),
         array('currency',               'payment.currency',                     true,   Validator::CURRENCY),
         array('address1',               'payment.billingAddress.firstLine',     true,   Validator::MEDIUM_STRING),
@@ -37,7 +37,8 @@ abstract class PaymentFormQuery extends PaymentQuery
         array('state',                  'payment.billingAddress.state',         false,  Validator::STATE),
         array('cell_phone',             'payment.billingAddress.cellPhone',     false,  Validator::PHONE),
         array('site_url',               'queryConfig.siteUrl',                  false,  Validator::URL),
-        array('server_callback_url',    'queryConfig.callbackUrl',              false,  Validator::URL)
+        array('server_callback_url',    'queryConfig.callbackUrl',              false,  Validator::URL),
+        array('merchant_data',          'payment.merchantData',                 false,  Validator::BIG_STRING)
     );
 
     /**
