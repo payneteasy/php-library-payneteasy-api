@@ -7,6 +7,7 @@ use PaynetEasy\PaynetEasyApi\Util\PropertyAccessor;
 use PaynetEasy\PaynetEasyApi\PaymentData\PaymentTransaction;
 use PaynetEasy\PaynetEasyApi\Transport\CallbackResponse;
 
+use PaynetEasy\PaynetEasyApi\Exception\PaynetException;
 use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
 use RuntimeException;
 use Exception;
@@ -51,12 +52,58 @@ abstract class AbstractCallback implements CallbackInterface
     static protected $callbackFieldsDefinition = array();
 
     /**
+     * True: the callback must carry the amount and it must equal the payment amount.
+     * False: a callback without the amount is accepted, and the amount is compared
+     * only when the payment knows its amount (the shop checks the paid amount itself).
+     *
+     * @var boolean
+     */
+    protected $paymentAmountRequired = true;
+
+    /**
+     * True: a checked callback with the status "error" ends with an exception
+     * (the transaction has the status already). False: it is a final result
+     * of the payment, like "declined", and no exception is thrown.
+     *
+     * @var boolean
+     */
+    protected $errorCallbackThrows = false;
+
+    /**
      * @param       string      $callbackType       Callback type
      */
     public function __construct($callbackType)
     {
         $this->callbackType = $callbackType;
         $this->validateCallbackDefinition();
+    }
+
+    /**
+     * @see AbstractCallback::$paymentAmountRequired
+     *
+     * @param       boolean     $required
+     *
+     * @return      self
+     */
+    public function setPaymentAmountRequired($required)
+    {
+        $this->paymentAmountRequired = (bool) $required;
+
+        return $this;
+    }
+
+    /**
+     * @see AbstractCallback::$errorCallbackThrows
+     *
+     * @param       boolean     $throws
+     *
+     * @return      self
+     */
+    public function setErrorCallbackThrows($throws)
+    {
+        $this->errorCallbackThrows = (bool) $throws;
+
+        return $this;
     }
 
     /**
@@ -69,10 +116,31 @@ abstract class AbstractCallback implements CallbackInterface
         $this->validateCallback($paymentTransaction, $callbackResponse);
 
         // A checked callback with the status "error" is a final result of the payment,
-        // like "declined": the transaction gets the status, no exception is thrown
+        // like "declined": the transaction gets the status; the exception is thrown only
+        // if the processor is set to do it (setErrorCallbackThrows)
         $this->updatePaymentTransaction($paymentTransaction, $callbackResponse);
 
+        if ($this->errorCallbackThrows && $callbackResponse->isError())
+        {
+            $error = $callbackResponse->getError();
+
+            // The error text comes from the request (it is not signed): only a short safe
+            // part of it goes to the exception, the transaction keeps the whole text
+            throw new PaynetException(substr(preg_replace('/[^\w .,;:()-]/', '', $error->getMessage()), 0, 200),
+                                      $error->getCode());
+        }
+
         return $callbackResponse;
+    }
+
+    /**
+     * Callback statuses that this callback accepts
+     *
+     * @return      array
+     */
+    protected function getAllowedStatuses()
+    {
+        return static::$allowedStatuses;
     }
 
     /**
@@ -122,7 +190,7 @@ abstract class AbstractCallback implements CallbackInterface
         $this->validateFieldAliases($callbackResponse);
         $this->validateSignature($paymentTransaction, $callbackResponse);
 
-        if (!in_array($callbackResponse->getStatus(), static::$allowedStatuses))
+        if (!in_array($callbackResponse->getStatus(), $this->getAllowedStatuses()))
         {
             throw new ValidationException("Invalid callback status: '{$callbackResponse->getStatus()}'");
         }
@@ -135,6 +203,14 @@ abstract class AbstractCallback implements CallbackInterface
         {
             list($fieldName, $propertyPath) = $fieldDefinition;
 
+            // The amount is optional when the shop checks it itself
+            $amountOptional = !$this->paymentAmountRequired && $propertyPath === 'payment.amount';
+
+            if ($amountOptional && empty($callbackResponse[$fieldName]))
+            {
+                continue;
+            }
+
             if (empty($callbackResponse[$fieldName]))
             {
                 $missedFields[] = $fieldName;
@@ -142,11 +218,19 @@ abstract class AbstractCallback implements CallbackInterface
             elseif ($propertyPath)
             {
                 $propertyValue = PropertyAccessor::getValue($paymentTransaction, $propertyPath, false);
+
+                if ($amountOptional && ($propertyValue === null || trim((string) $propertyValue) === ''))
+                {
+                    continue;
+                }
                 $callbackValue = $callbackResponse[$fieldName];
 
                 if (!static::isEqualValue($propertyPath, $propertyValue, $callbackValue))
                 {
-                    $unequalValues[] = "CallbackResponse field '{$fieldName}' value '{$callbackValue}' does not " .
+                    // The value comes from a request: only a short safe part of it goes to the message
+                    $shownValue = substr(preg_replace('/[^\w.,-]/', '', (string) $callbackValue), 0, 32);
+
+                    $unequalValues[] = "CallbackResponse field '{$fieldName}' value '{$shownValue}' does not " .
                                        "equal PaymentTransaction property '{$propertyPath}' value '{$propertyValue}'";
                 }
             }

@@ -74,6 +74,12 @@ class GatewayClient implements GatewayClientInterface
             $error_message  = "Error occurred. HTTP code: '{$error_code}'";
         }
 
+        // The TLS connection was established (the request could have been read by the gateway),
+        // or request data was sent. CURLINFO_PRETRANSFER_TIME is not used: curl 8 reports a
+        // time for failed name resolution and refused connections too
+        $connected = curl_getinfo($curl, CURLINFO_APPCONNECT_TIME) > 0
+                  || curl_getinfo($curl, CURLINFO_REQUEST_SIZE) > 0;
+
         if (PHP_VERSION_ID < 80000)
         {
             curl_close($curl); // no effect since PHP 8.0, deprecated in PHP 8.5
@@ -81,7 +87,9 @@ class GatewayClient implements GatewayClientInterface
 
         if (!empty($error_message))
         {
-            throw new RequestException($error_message, $error_code);
+            $exception = new RequestException($error_message, $error_code);
+
+            throw $exception->setConnected($connected);
         }
         else
         {

@@ -22,7 +22,7 @@ This request is used to validate customer personal data and his credit card date
 Request field       |Payment property chain             |Validation rule
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 address1            |payment.billingAddress.firstLine   |Validator::MEDIUM_STRING
 city                |payment.billingAddress.city        |Validator::MEDIUM_STRING
 zip_code            |payment.billingAddress.zipCode     |Validator::ZIP_CODE
@@ -97,7 +97,7 @@ This request is used to validate customer personal data and his credit card date
 Request field       |Payment property chain             |Validation rule
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 address1            |payment.billingAddress.firstLine   |Validator::MEDIUM_STRING
 city                |payment.billingAddress.city        |Validator::MEDIUM_STRING
 zip_code            |payment.billingAddress.zipCode     |Validator::ZIP_CODE

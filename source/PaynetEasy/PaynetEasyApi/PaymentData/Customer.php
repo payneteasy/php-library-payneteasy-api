@@ -50,6 +50,11 @@ class Customer extends Data
      */
     protected $ssn;
 
+    protected $customerAcceptLanguage;
+    protected $customerUserAgent;
+    protected $customerLocalTime;
+    protected $customerScreenSize;
+
     /**
      * Set customer’s first name
      *
@@ -192,5 +197,68 @@ class Customer extends Data
     public function getSsn()
     {
         return $this->ssn;
+    }
+    /**
+     * @return string
+     */
+    public function getCustomerAcceptLanguage()
+    {
+        return $this->customerAcceptLanguage;
+    }
+
+    /**
+     * @param string $customerAcceptLanguage
+     */
+    public function setCustomerAcceptLanguage($customerAcceptLanguage)
+    {
+        $this->customerAcceptLanguage = $customerAcceptLanguage;
+    }
+
+    /**
+     * @return string
+     */
+    public function getCustomerLocalTime()
+    {
+        return $this->customerLocalTime;
+    }
+
+    /**
+     * @param string $customerLocalTime
+     */
+    public function setCustomerLocalTime($customerLocalTime)
+    {
+        $this->customerLocalTime = $customerLocalTime;
+    }
+
+    /**
+     * @return string
+     */
+    public function getCustomerScreenSize()
+    {
+        return $this->customerScreenSize;
+    }
+
+    /**
+     * @param string $customerScreenSize
+     */
+    public function setCustomerScreenSize($customerScreenSize)
+    {
+        $this->customerScreenSize = $customerScreenSize;
+    }
+
+    /**
+     * @return string
+     */
+    public function getCustomerUserAgent()
+    {
+        return $this->customerUserAgent;
+    }
+
+    /**
+     * @param string $customerUserAgent
+     */
+    public function setCustomerUserAgent($customerUserAgent)
+    {
+        $this->customerUserAgent = $customerUserAgent;
     }
 }

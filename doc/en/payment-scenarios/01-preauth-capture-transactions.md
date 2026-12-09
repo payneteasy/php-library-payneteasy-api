@@ -22,7 +22,7 @@ This request is used to block an amount on client's credit card. Card data is en
 Request field       |Payment property chain             |Validation rule
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 amount              |payment.amount                     |Validator::AMOUNT
 currency            |payment.currency                   |Validator::CURRENCY
 address1            |payment.billingAddress.firstLine   |Validator::MEDIUM_STRING
@@ -52,6 +52,11 @@ cell_phone          |payment.billingAddress.cellPhone   |Validator::PHONE
 destination         |payment.destination                |Validator::LONG_STRING
 site_url            |queryConfig.siteUrl                |Validator::URL
 server_callback_url |queryConfig.callbackUrl            |Validator::URL
+merchant_data       |payment.merchantData               |Validator::BIG_STRING
+customer_accept_language|payment.customer.customerAcceptLanguage|Validator::DPN_STRING
+customer_user_agent |payment.customer.customerUserAgent |Validator::BIG_STRING
+customer_localtime  |payment.customer.customerLocalTime |Validator::DPN_STRING
+customer_screen_size|payment.customer.customerScreenSize|Validator::DPN_STRING
 
 [preauth request execution example](../../../example/preauth.php)
 

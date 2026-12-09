@@ -103,6 +103,16 @@ class Validator
     const LONG_STRING   = 'long_string';
 
     /**
+     * Validate value as a long description (up to 65000 characters)
+     */
+    const DPN_STRING    = 'dpn_string';
+
+    /**
+     * Validate value as a string of any length that is not empty
+     */
+    const BIG_STRING    = 'big_string';
+
+    /**
      * Regular expressions for some validation rules
      *
      * @var array
@@ -122,7 +132,9 @@ class Validator
         self::CREDIT_CARD_NUMBER    => '#^[0-9]{1,20}$#iD',
         self::ID                    => '#^[\S\s]{1,20}$#iuD',
         self::MEDIUM_STRING         => '#^[\S\s]{1,50}$#iuD',
-        self::LONG_STRING           => '#^[\S\s]{1,128}$#iuD'
+        self::LONG_STRING           => '#^[\S\s]{1,128}$#iuD',
+        self::DPN_STRING            => '#^[\S\s]{1,65000}$#iuD',
+        self::BIG_STRING            => '#^[\S\s]+$#iD'
     );
 
     /**

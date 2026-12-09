@@ -90,24 +90,113 @@ class ServerCallbackUrlCallbackTest extends CallbackTestPrototype
 
     /**
      * @expectedException \PaynetEasy\PaynetEasyApi\Exception\ValidationException
-     * @expectedExceptionMessage Only new payment transaction can be processed
+     * @expectedExceptionMessage Only not finished payment transaction can be processed
      */
-    public function testProcessCallbackWithNotNewTransaction()
+    public function testProcessCallbackWithFinishedTransaction()
+    {
+        $paymentTransaction = $this->getPaymentTransaction();
+        $paymentTransaction->setStatus(PaymentTransaction::STATUS_APPROVED);
+
+        $this->object->processCallback($paymentTransaction, $this->getSignedCallback('approved', 0.99));
+    }
+
+    public function testProcessCallbackWithProcessingTransaction()
     {
         $paymentTransaction = $this->getPaymentTransaction();
         $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
 
-        $callbackResponse = new CallbackResponse(array
+        $this->object->processCallback($paymentTransaction, $this->getSignedCallback('approved', 0.99));
+
+        $this->assertTrue($paymentTransaction->isApproved());
+    }
+
+    /**
+     * @expectedException \PaynetEasy\PaynetEasyApi\Exception\ValidationException
+     */
+    public function testProcessCallbackWithoutAmountWhenAmountRequired()
+    {
+        $this->object->processCallback($this->getPaymentTransaction(), $this->getSignedCallback('approved', null));
+    }
+
+    public function testProcessCallbackWithoutAmountWhenAmountNotRequired()
+    {
+        $paymentTransaction = $this->getPaymentTransaction();
+        $this->object->setPaymentAmountRequired(false);
+
+        $this->object->processCallback($paymentTransaction, $this->getSignedCallback('approved', null));
+
+        $this->assertTrue($paymentTransaction->isApproved());
+    }
+
+    public function testProcessCallbackOfPaymentWithoutAmountWhenAmountNotRequired()
+    {
+        $paymentTransaction = $this->getPaymentTransaction();
+        $paymentTransaction->getPayment()->setAmount(null);
+        $this->object->setPaymentAmountRequired(false);
+
+        $this->object->processCallback($paymentTransaction, $this->getSignedCallback('approved', 0.99));
+
+        $this->assertTrue($paymentTransaction->isApproved());
+    }
+
+    /**
+     * @expectedException \PaynetEasy\PaynetEasyApi\Exception\ValidationException
+     */
+    public function testProcessCallbackWithWrongAmountWhenAmountNotRequired()
+    {
+        $this->object->setPaymentAmountRequired(false);
+
+        $this->object->processCallback($this->getPaymentTransaction(), $this->getSignedCallback('approved', 1.99));
+    }
+
+    public function testProcessCallbackErrorDoesNotThrowByDefault()
+    {
+        $paymentTransaction = $this->getPaymentTransaction();
+
+        $this->object->processCallback($paymentTransaction, $this->getSignedCallback('error', 0.99));
+
+        $this->assertTrue($paymentTransaction->isError());
+    }
+
+    public function testProcessCallbackErrorThrowsWhenSet()
+    {
+        $paymentTransaction = $this->getPaymentTransaction();
+        $this->object->setErrorCallbackThrows(true);
+
+        try
+        {
+            $this->object->processCallback($paymentTransaction, $this->getSignedCallback('error', 0.99));
+            $this->fail('The exception is expected');
+        }
+        catch (\Exception $e)
+        {
+            $this->assertTrue($paymentTransaction->isError());
+        }
+    }
+
+    /**
+     * @return      CallbackResponse
+     */
+    protected function getSignedCallback($status, $amount)
+    {
+        $fields = array
         (
-            'status'            => 'approved',
-            'amount'            =>  0.99,
+            'type'              => 'sale',
+            'status'            =>  $status,
             'orderid'           =>  self::PAYNET_ID,
             'merchant_order'    =>  self::CLIENT_ID,
             'client_orderid'    =>  self::CLIENT_ID,
-        ));
+        );
+
+        if ($amount !== null)
+        {
+            $fields['amount'] = $amount;
+        }
+
+        $callbackResponse = new CallbackResponse($fields);
 
         $this->signCallback($callbackResponse);
 
-        $this->object->processCallback($paymentTransaction, $callbackResponse);
+        return $callbackResponse;
     }
 }

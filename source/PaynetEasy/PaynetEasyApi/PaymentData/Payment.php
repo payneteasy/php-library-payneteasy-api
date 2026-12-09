@@ -91,6 +91,13 @@ class Payment extends Data
     protected $comment;
 
     /**
+     * Merchant data, returned by the gateway in the form callbacks
+     *
+     * @var string
+     */
+    protected $merchantData;
+
+    /**
      * Payment status
      *
      * @var string
@@ -536,6 +543,26 @@ class Payment extends Data
     public function isNew()
     {
         return $this->getStatus() == self::STATUS_NEW;
+    }
+
+    /**
+     * @return      string
+     */
+    public function getMerchantData()
+    {
+        return $this->merchantData;
+    }
+
+    /**
+     * @param       string      $merchantData
+     *
+     * @return      self
+     */
+    public function setMerchantData($merchantData)
+    {
+        $this->merchantData = $merchantData;
+
+        return $this;
     }
 
     /**

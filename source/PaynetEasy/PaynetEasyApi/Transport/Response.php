@@ -43,12 +43,18 @@ class Response extends ArrayObject
 
     public function __construct($response = array())
     {
-        // Request data may hold arrays (x[]=1): only strings are trimmed
-        parent::__construct(array_map(function ($value)
+        // Request data may hold arrays (x[]=1): only scalar values are kept, strings are trimmed
+        $values = array();
+
+        foreach ((array) $response as $key => $value)
         {
-            return is_string($value) ? trim($value) : $value;
-        },
-        (array) $response));
+            if (is_scalar($value))
+            {
+                $values[$key] = is_string($value) ? trim($value) : $value;
+            }
+        }
+
+        parent::__construct($values);
     }
 
     /**

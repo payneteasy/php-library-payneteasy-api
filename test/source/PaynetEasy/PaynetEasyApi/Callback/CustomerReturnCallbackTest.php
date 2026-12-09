@@ -102,4 +102,65 @@ class RedirectUrlCallbackTest extends CallbackTestPrototype
         return parent::getPaymentTransaction()
             ->setStatus(PaymentTransaction::STATUS_PROCESSING);
     }
+
+    /**
+     * @expectedException \PaynetEasy\PaynetEasyApi\Exception\ValidationException
+     * @expectedExceptionMessage Invalid callback status: 'new'
+     */
+    public function testProcessCallbackWithInvalidStatus()
+    {
+        $callbackResponse = new CallbackResponse(array
+        (
+            'status'            => 'new',
+            'amount'            =>  0.99,
+            'orderid'           =>  self::PAYNET_ID,
+            'merchant_order'    =>  self::CLIENT_ID,
+            'client_orderid'    =>  self::CLIENT_ID,
+        ));
+
+        $this->signCallback($callbackResponse);
+
+        $this->object->processCallback($this->getPaymentTransaction(), $callbackResponse);
+    }
+
+    /**
+     * @expectedException \PaynetEasy\PaynetEasyApi\Exception\ValidationException
+     * @expectedExceptionMessage Invalid callback status: 'processing'
+     */
+    public function testProcessCallbackWithProcessingStatusIsRefusedByDefault()
+    {
+        $callbackResponse = new CallbackResponse(array
+        (
+            'status'            => 'processing',
+            'orderid'           =>  self::PAYNET_ID,
+            'merchant_order'    =>  self::CLIENT_ID,
+            'client_orderid'    =>  self::CLIENT_ID,
+        ));
+
+        $this->signCallback($callbackResponse);
+
+        $this->object->processCallback($this->getPaymentTransaction(), $callbackResponse);
+    }
+
+    public function testProcessCallbackWithProcessingStatusKeepsTransactionProcessing()
+    {
+        $this->object->setProcessingAllowed(true);
+
+        $paymentTransaction = $this->getPaymentTransaction();
+
+        $callbackResponse = new CallbackResponse(array
+        (
+            'status'            => 'processing',
+            'orderid'           =>  self::PAYNET_ID,
+            'merchant_order'    =>  self::CLIENT_ID,
+            'client_orderid'    =>  self::CLIENT_ID,
+        ));
+
+        $this->signCallback($callbackResponse);
+
+        $this->object->processCallback($paymentTransaction, $callbackResponse);
+
+        $this->assertTrue($paymentTransaction->isProcessing());
+        $this->assertFalse($paymentTransaction->isApproved());
+    }
 }

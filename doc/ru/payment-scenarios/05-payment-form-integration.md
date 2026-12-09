@@ -19,7 +19,7 @@
 Поле запроса        |Цепочка свойств платежа            |Правило валидации
 --------------------|-----------------------------------|-----------------
 client_orderid      |payment.clientId                   |Validator::ID
-order_desc          |payment.description                |Validator::LONG_STRING
+order_desc          |payment.description                |Validator::DPN_STRING
 amount              |payment.amount                     |Validator::AMOUNT
 currency            |payment.currency                   |Validator::CURRENCY
 address1            |payment.billingAddress.firstLine   |Validator::MEDIUM_STRING
@@ -43,6 +43,7 @@ state               |payment.billingAddress.state       |Validator::COUNTRY
 cell_phone          |payment.billingAddress.cellPhone   |Validator::PHONE
 site_url            |queryConfig.siteUrl                |Validator::URL
 server_callback_url |queryConfig.callbackUrl            |Validator::URL
+merchant_data       |payment.merchantData               |Validator::BIG_STRING
 
 * [Пример выполнения запроса sale-form](../../../example/sale-form.php)
 * [Пример выполнения запроса preauth-form](../../../example/preauth-form.php)

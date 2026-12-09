@@ -23,7 +23,7 @@ implements  QueryFactoryInterface
     static protected $allowedQueries = array
     (
         'account-verification', 'capture', 'create-card-ref', 'get-card-info', 'make-rebill',
-        'preauth-form', 'preauth', 'return', 'sale-form', 'sale', 'status',
+        'preauth-form', 'preauth', 'return', 'reversal-status', 'sale-form', 'sale', 'status',
         'sync-account-verification', 'transfer-by-ref', 'transfer-form'
     );
 
