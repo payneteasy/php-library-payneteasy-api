@@ -28,6 +28,17 @@ class QueryConfig extends Data
     );
 
     /**
+     * The signing key is never serialized: a saved transaction (session, database)
+     * does not keep it, set it again from the shop settings after restoring
+     *
+     * {@inheritdoc}
+     */
+    protected function getSensitiveProperties()
+    {
+        return array('signingKey');
+    }
+
+    /**
      * Merchant end point
      *
      * @var     integer

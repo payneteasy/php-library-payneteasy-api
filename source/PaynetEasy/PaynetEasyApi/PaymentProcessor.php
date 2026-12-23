@@ -18,6 +18,8 @@ use PaynetEasy\PaynetEasyApi\Callback\AbstractCallback;
 use PaynetEasy\PaynetEasyApi\Callback\CustomerReturnCallback;
 
 use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
+use PaynetEasy\PaynetEasyApi\Exception\StatusNotConfirmedException;
+use PaynetEasy\PaynetEasyApi\Exception\RequestException;
 use RuntimeException;
 use Exception;
 
@@ -135,6 +137,13 @@ class PaymentProcessor
     protected $confirmedStatus;
 
     /**
+     * The request of the last executeQuery() call was sent or may have been sent
+     *
+     * @var boolean
+     */
+    protected $lastRequestSent = false;
+
+    /**
      * @see PaymentProcessor::setHandlers()
      *
      * @param       array       $handlers         Handlers callbacks
@@ -154,13 +163,26 @@ class PaymentProcessor
      */
     public function executeQuery($queryName, PaymentTransaction $paymentTransaction)
     {
+        $this->lastRequestSent = false;
+
         $query = $this->getQuery($queryName);
         $response = null;
 
         try
         {
             $request  = $query->createRequest($paymentTransaction);
-            $response = $this->makeRequest($request);
+
+            try
+            {
+                $response = $this->makeRequest($request);
+            }
+            catch (Exception $e)
+            {
+                $this->lastRequestSent = $this->isRequestSentBy($e);
+                throw $e;
+            }
+
+            $this->lastRequestSent = true;
             $query->processResponse($paymentTransaction, $response);
         }
         catch (Exception $e)
@@ -231,6 +253,45 @@ class PaymentProcessor
         $this->handleQueryResult($paymentTransaction, $callbackResponse);
 
         return $callbackResponse;
+    }
+
+    /**
+     * True if the request of the last executeQuery() call was sent or may have been sent
+     * to the gateway: the gateway may have the payment, so its status is asked before a
+     * new attempt. False if the query failed before sending (e.g. invalid payment data)
+     * or the connection to the gateway was not made. Read it in the exception handler.
+     *
+     * @return      boolean
+     */
+    public function isLastRequestSent()
+    {
+        return $this->lastRequestSent;
+    }
+
+    /**
+     * True if the request may have reached the gateway when the gateway client threw
+     * this exception. Unknown errors count as sent: a payment taken for not sent could
+     * be paid twice.
+     *
+     * @param       Exception       $exception      Error of the gateway client
+     *
+     * @return      boolean
+     */
+    protected function isRequestSentBy(Exception $exception)
+    {
+        if ($exception instanceof RequestException)
+        {
+            return $exception->isRequestSent();
+        }
+
+        // The gateway client checks the request before sending it
+        if ($exception instanceof ValidationException)
+        {
+            return false;
+        }
+
+        // ResponseException: an answer was read
+        return true;
     }
 
     /**
@@ -307,7 +368,7 @@ class PaymentProcessor
      *
      * @param       PaymentTransaction      $paymentTransaction     Approved payment transaction
      *
-     * @throws      ValidationException                             Status not confirmed
+     * @throws      StatusNotConfirmedException                     Status not confirmed (a ValidationException)
      */
     protected function confirmApprovedStatus(PaymentTransaction $paymentTransaction)
     {
@@ -323,7 +384,9 @@ class PaymentProcessor
         if ($this->paymentAmountRequired && !$knowsMoney)
         {
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-            throw new ValidationException('Payment status was not confirmed: the payment has no amount or currency to compare');
+
+            $exception = new StatusNotConfirmedException('Payment status was not confirmed: the payment has no amount or currency to compare');
+            throw $exception->setReason(StatusNotConfirmedException::REASON_NO_PAYMENT_MONEY);
         }
 
         try
@@ -334,7 +397,9 @@ class PaymentProcessor
         catch (Exception $e)
         {
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-            throw new ValidationException('Payment status was not confirmed by the gateway: ' . $e->getMessage(), 0, $e);
+
+            $exception = new StatusNotConfirmedException('Payment status was not confirmed by the gateway: ' . $e->getMessage(), 0, $e);
+            throw $exception->setReason(StatusNotConfirmedException::REASON_REQUEST_FAILED);
         }
 
         $failed = array();
@@ -391,7 +456,12 @@ class PaymentProcessor
         if (!empty($failed))
         {
             $paymentTransaction->setStatus(PaymentTransaction::STATUS_PROCESSING);
-            throw new ValidationException('Payment status was not confirmed by the gateway: ' . implode(', ', $failed));
+
+            // The message text is kept as before (shops may read the field names from it)
+            $exception = new StatusNotConfirmedException('Payment status was not confirmed by the gateway: ' . implode(', ', $failed));
+            throw $exception->setReason(StatusNotConfirmedException::REASON_MISMATCH)
+                            ->setFailedFields($failed)
+                            ->setGatewayStatus($response->getStatus());
         }
 
         $this->confirmedStatus = $response;

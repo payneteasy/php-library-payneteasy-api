@@ -211,9 +211,11 @@ Here are examples of code that accomplish both stages. Code that performs second
     ```php
     session_start();
     $paymentTransaction = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
+    // The signing key is not saved with the transaction: set it again from the shop settings
+    $paymentTransaction->getQueryConfig()->setSigningKey('your-signing-key');
     ```
 
-    The saved transaction keeps the cardholder name, the card expiry, the address and the signing key of the query config (the card number and the CVV are never serialized). Keep it on the server only (session or database), never in a cookie or on a page, and restore it with `Serialization::unserialize()`: it creates only the classes of the library.
+    The saved transaction keeps the cardholder name, the card expiry and the address (the card number, the CVV and the signing key of the query config are never serialized). Keep it on the server only (session or database), never in a cookie or on a page, and restore it with `Serialization::unserialize()`: it creates only the classes of the library.
 
 3. <a name="stage_2_step_4"></a>Create payment processing service:
 

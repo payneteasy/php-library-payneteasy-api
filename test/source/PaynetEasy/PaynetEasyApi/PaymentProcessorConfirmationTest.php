@@ -9,6 +9,8 @@ use PaynetEasy\PaynetEasyApi\Transport\Request;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
 use PaynetEasy\PaynetEasyApi\Transport\CallbackResponse;
 use PaynetEasy\PaynetEasyApi\Transport\GatewayClientInterface;
+use PaynetEasy\PaynetEasyApi\Exception\RequestException;
+use PaynetEasy\PaynetEasyApi\Exception\StatusNotConfirmedException;
 
 /**
  * The status request that confirms an approved callback (the gateway is replaced by a stub)
@@ -136,6 +138,61 @@ class PaymentProcessorConfirmationTest extends \PHPUnit_Framework_TestCase
         $this->assertNull($this->caught);
     }
 
+    public function testNotYetApprovedIsTheStatusOnly()
+    {
+        $this->client->response = $this->answer(array('status' => 'processing'));
+
+        $this->processor()->processPaynetEasyCallback($this->callback('approved'), $this->transaction('10.00', 'EUR'));
+
+        $this->assertInstanceOf('PaynetEasy\PaynetEasyApi\Exception\StatusNotConfirmedException', $this->caught);
+        $this->assertSame(array('status'), $this->caught->getFailedFields());
+        $this->assertSame('processing', $this->caught->getGatewayStatus());
+        $this->assertTrue($this->caught->isStatusOnly());
+        $this->assertSame('Payment status was not confirmed by the gateway: status', $this->caught->getMessage());
+    }
+
+    public function testMismatchNamesTheFields()
+    {
+        $this->client->response = $this->answer(array('amount' => '11.00', 'currency' => 'USD'));
+
+        $this->processor()->processPaynetEasyCallback($this->callback('approved'), $this->transaction('10.00', 'EUR'));
+
+        $this->assertSame(StatusNotConfirmedException::REASON_MISMATCH, $this->caught->getReason());
+        $this->assertSame(array('amount', 'currency'), $this->caught->getFailedFields());
+        $this->assertFalse($this->caught->isStatusOnly());
+        $this->assertSame('Payment status was not confirmed by the gateway: amount, currency', $this->caught->getMessage());
+    }
+
+    public function testApprovedCancelDoesNotConfirm()
+    {
+        $this->client->response = $this->answer(array('transaction-type' => 'cancel'));
+
+        $this->processor()->processPaynetEasyCallback($this->callback('approved'), $this->transaction('10.00', 'EUR'));
+
+        $this->assertSame(array('transaction-type'), $this->caught->getFailedFields());
+    }
+
+    public function testPaymentWithoutMoneyHasItsReason()
+    {
+        $this->client->response = $this->answer();
+
+        // the callback carries the amount, the currency is known only to the payment
+        $this->processor()->processPaynetEasyCallback($this->callback('approved'), $this->transaction('10.00', null));
+
+        $this->assertSame(StatusNotConfirmedException::REASON_NO_PAYMENT_MONEY, $this->caught->getReason());
+        $this->assertSame(array(), $this->caught->getFailedFields());
+    }
+
+    public function testFailedStatusRequestHasItsReason()
+    {
+        $this->client->exception = (new RequestException('timeout'))->setConnected(false);
+
+        $this->processor()->processPaynetEasyCallback($this->callback('approved'), $this->transaction('10.00', 'EUR'));
+
+        $this->assertSame(StatusNotConfirmedException::REASON_REQUEST_FAILED, $this->caught->getReason());
+        $this->assertSame($this->client->exception, $this->caught->getPrevious());
+    }
+
     /**
      * @return PaymentProcessor
      */
@@ -221,8 +278,18 @@ class ConfirmationGatewayClient implements GatewayClientInterface
 {
     public $response;
 
+    /**
+     * @var \Exception|null
+     */
+    public $exception;
+
     public function makeRequest(Request $request)
     {
+        if ($this->exception)
+        {
+            throw $this->exception;
+        }
+
         return $this->response;
     }
 }

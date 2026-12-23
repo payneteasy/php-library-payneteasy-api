@@ -59,4 +59,17 @@ class QueryConfigTest extends \PHPUnit_Framework_TestCase
         $this->object->setEndPoint(121);
         $this->object->setEndPointGroup(121);
     }
+
+    public function testSigningKeyIsNotSerialized()
+    {
+        $this->object->setLogin('login')->setSigningKey('secret-key');
+
+        $serialized = serialize(new PaymentTransaction(array('query_config' => $this->object)));
+        $restored   = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($serialized);
+
+        $this->assertFalse(strpos($serialized, 'secret-key'));
+        $this->assertSame('login', $restored->getQueryConfig()->getLogin());
+        $this->assertNull($restored->getQueryConfig()->getSigningKey());
+        $this->assertFalse(strpos(print_r($this->object, true), 'secret-key'));
+    }
 }

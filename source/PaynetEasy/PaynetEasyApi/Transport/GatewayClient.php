@@ -2,6 +2,7 @@
 namespace PaynetEasy\PaynetEasyApi\Transport;
 
 use PaynetEasy\PaynetEasyApi\Exception\RequestException;
+use PaynetEasy\PaynetEasyApi\Exception\RequestSentException;
 use PaynetEasy\PaynetEasyApi\Exception\ResponseException;
 use PaynetEasy\PaynetEasyApi\Exception\ValidationException;
 use PaynetEasy\PaynetEasyApi\Transport\Response;
@@ -51,6 +52,14 @@ class GatewayClient implements GatewayClientInterface
     {
         $curl = curl_init($this->getUrl($request));
 
+        // cURL could not start: nothing was sent
+        if ($curl === false)
+        {
+            $exception = new RequestException('Error occurred: cURL could not be initialized');
+
+            throw $exception->setConnected(false)->setRequestSent(false);
+        }
+
         curl_setopt_array($curl, $this->curlOptions);
 
         // Allow only HTTPS, so the request can never fall back to a plaintext protocol
@@ -63,22 +72,35 @@ class GatewayClient implements GatewayClientInterface
 
         $response = curl_exec($curl);
 
-        if(curl_errno($curl))
+        $curlErrno      = (int) curl_errno($curl);
+        $httpCode       = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $error_message  = '';
+        $error_code     = 0;
+
+        if($curlErrno)
         {
             $error_message  = 'Error occurred: ' . curl_error($curl);
-            $error_code     = curl_errno($curl);
+            $error_code     = $curlErrno;
         }
-        elseif(curl_getinfo($curl, CURLINFO_HTTP_CODE) != 200)
+        elseif($httpCode != 200)
         {
-            $error_code     = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $error_code     = $httpCode;
             $error_message  = "Error occurred. HTTP code: '{$error_code}'";
         }
 
         // The TLS connection was established (the request could have been read by the gateway),
         // or request data was sent. CURLINFO_PRETRANSFER_TIME is not used: curl 8 reports a
         // time for failed name resolution and refused connections too
-        $connected = curl_getinfo($curl, CURLINFO_APPCONNECT_TIME) > 0
-                  || curl_getinfo($curl, CURLINFO_REQUEST_SIZE) > 0;
+        $tlsConnected = curl_getinfo($curl, CURLINFO_APPCONNECT_TIME) > 0;
+
+        // A proxy that refused the tunnel (CONNECT answered with an error code) before TLS:
+        // the request size counts only the CONNECT request, nothing reached the gateway
+        $proxyRefused = !$tlsConnected
+                     && defined('CURLINFO_HTTP_CONNECTCODE')
+                     && (int) curl_getinfo($curl, CURLINFO_HTTP_CONNECTCODE) >= 300;
+
+        $connected = $tlsConnected
+                  || (curl_getinfo($curl, CURLINFO_REQUEST_SIZE) > 0 && !$proxyRefused);
 
         if (PHP_VERSION_ID < 80000)
         {
@@ -87,9 +109,18 @@ class GatewayClient implements GatewayClientInterface
 
         if (!empty($error_message))
         {
-            $exception = new RequestException($error_message, $error_code);
+            // The request left or may have left: the gateway may have the payment
+            if ($connected)
+            {
+                $exception = new RequestSentException($error_message, $error_code);
+            }
+            else
+            {
+                $exception = new RequestException($error_message, $error_code);
+                $exception->setConnected(false)->setRequestSent(false);
+            }
 
-            throw $exception->setConnected($connected);
+            throw $exception->setHttpCode($httpCode)->setCurlErrno($curlErrno);
         }
         else
         {
