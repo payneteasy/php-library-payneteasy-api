@@ -211,9 +211,11 @@
     ```php
     session_start();
     $paymentTransaction = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
+    // The signing key is not saved with the transaction: set it again from the shop settings
+    $paymentTransaction->getQueryConfig()->setSigningKey('your-signing-key');
     ```
 
-    В сохранённой транзакции остаются имя держателя, срок действия карты, адрес и ключ подписи из настроек запроса (номер карты и CVV не сериализуются никогда). Храните её только на сервере (сессия или база данных), не в cookie и не на странице, и восстанавливайте через `Serialization::unserialize()`: он создаёт только классы библиотеки.
+    В сохранённой транзакции остаются имя держателя, срок действия карты и адрес (номер карты, CVV и ключ подписи из настроек запроса не сериализуются никогда). Храните её только на сервере (сессия или база данных), не в cookie и не на странице, и восстанавливайте через `Serialization::unserialize()`: он создаёт только классы библиотеки.
 
 3. <a name="stage_2_step_4"></a>Создание сервиса для обработки платежей:
 

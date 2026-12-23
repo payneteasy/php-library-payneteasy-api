@@ -22,6 +22,7 @@ class GatewayClientTest extends \PHPUnit_Framework_TestCase
     {
         $this->object = new PublicGatewayClient;
 
+        CurlData::$init         = null;
         CurlData::$response     = null;
         CurlData::$httpCode     = null;
         CurlData::$errorCode    = null;
@@ -106,6 +107,60 @@ class GatewayClientTest extends \PHPUnit_Framework_TestCase
         CurlData::$errorMessage = 'error message';
 
         $this->object->makeRequest($this->getRequest());
+    }
+
+    public function testMakeRequestCurlErrorBeforeConnectingIsNotSent()
+    {
+        CurlData::$errorCode    = 6;
+        CurlData::$errorMessage = 'could not resolve host';
+
+        try
+        {
+            $this->object->makeRequest($this->getRequest());
+            $this->fail('no exception');
+        }
+        catch (\PaynetEasy\PaynetEasyApi\Exception\RequestException $e)
+        {
+            $this->assertFalse($e instanceof \PaynetEasy\PaynetEasyApi\Exception\RequestSentException);
+            $this->assertFalse($e->isConnected());
+            $this->assertFalse($e->isRequestSent());
+            $this->assertSame(6, $e->getCurlErrno());
+            $this->assertSame(0, $e->getHttpCode());
+        }
+    }
+
+    public function testMakeRequestHttpErrorIsSent()
+    {
+        CurlData::$httpCode     = 502;
+
+        try
+        {
+            $this->object->makeRequest($this->getRequest());
+            $this->fail('no exception');
+        }
+        catch (\PaynetEasy\PaynetEasyApi\Exception\RequestSentException $e)
+        {
+            $this->assertTrue($e->isRequestSent());
+            $this->assertSame(502, $e->getHttpCode());
+            $this->assertSame(0, $e->getCurlErrno());
+            $this->assertSame(502, $e->getCode());
+        }
+    }
+
+    public function testMakeRequestCurlInitFailureIsNotSent()
+    {
+        CurlData::$init = false;
+
+        try
+        {
+            $this->object->makeRequest($this->getRequest());
+            $this->fail('no exception');
+        }
+        catch (\PaynetEasy\PaynetEasyApi\Exception\RequestException $e)
+        {
+            $this->assertFalse($e->isConnected());
+            $this->assertFalse($e->isRequestSent());
+        }
     }
 
     /**
@@ -240,6 +295,7 @@ class PublicGatewayClient extends GatewayClient
 
 class CurlData
 {
+    static public $init;
     static public $response;
     static public $httpCode;
     static public $errorCode    = 1;
@@ -268,6 +324,7 @@ function curl_errno()
 
 function curl_init()
 {
+    return CurlData::$init;
 }
 
 function curl_setopt_array()

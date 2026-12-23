@@ -66,16 +66,20 @@ class StatusQuery extends Query
         {
             $type = strtolower(isset($response['transaction-type']) && is_scalar($response['transaction-type'])
                                ? trim((string) $response['transaction-type']) : '');
-            $afterPayment = in_array($type, array('reversal', 'chargeback'), true);
 
             $payment  = $paymentTransaction->getPayment();
 
-            // An approved reversal or chargeback is not an approval of the payment (only the
-            // payment of a return request expects a reversal)
-            if ($afterPayment && !($payment->isReturned() && $type === 'reversal'))
+            // Only the payment of a return request expects an approved reversal (refund)
+            $afterPayment = $payment->isReturned() && in_array($type, array('reversal', 'return'), true);
+
+            // An approved answer is an approval of the payment only for a payment operation
+            // (an old answer has no type): an approved cancel, void, chargeback or another
+            // operation after the payment is not
+            if (!$afterPayment && !$this->isPaymentApprovalType($paymentTransaction, $type))
             {
-                throw new ValidationException("Approved answer is for a reversal or a chargeback, " .
-                                              "it is not an approval of the payment");
+                throw new ValidationException("Approved answer is for the operation '" .
+                                              substr(preg_replace('/[^\w-]/', '', $type), 0, 32) .
+                                              "', it is not an approval of the payment");
             }
 
             $amount   = isset($response['amount'])   && is_scalar($response['amount'])   ? trim((string) $response['amount'])   : '';
@@ -95,6 +99,36 @@ class StatusQuery extends Query
                 throw new ValidationException("Approved currency '{$currency}' does not equal the payment currency");
             }
         }
+    }
+
+    /**
+     * True if an approved answer of this type approves the payment: a payment operation
+     * (sale, preauth, capture, transfer), no type (old answers), or the operation the
+     * transaction itself was made by (e.g. an account verification). An operation after
+     * the payment (cancel, void, reversal, chargeback) never approves it.
+     *
+     * @param       PaymentTransaction      $paymentTransaction     Payment transaction
+     * @param       string                  $type                   Lower case transaction-type of the answer
+     *
+     * @return      bool
+     */
+    protected function isPaymentApprovalType(PaymentTransaction $paymentTransaction, $type)
+    {
+        if (in_array($type, array('', 'sale', 'preauth', 'capture', 'transfer'), true))
+        {
+            return true;
+        }
+
+        if (in_array($type, array('cancel', 'void', 'reversal', 'return', 'chargeback'), true))
+        {
+            return false;
+        }
+
+        // The query name of the transaction without "sync-" and "-form" (e.g. "sync-account-verification")
+        $processor = strtolower(trim((string) $paymentTransaction->getProcessorName()));
+        $processor = preg_replace('/^sync-|-form$/', '', $processor);
+
+        return strlen($processor) > 0 && $type === $processor;
     }
 
     /**

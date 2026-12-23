@@ -95,12 +95,20 @@ $getQueryConfig = function()
  *
  * @return      Payment        Payment
  */
-$loadPaymentTransaction = function()
+$loadPaymentTransaction = function() use ($getQueryConfig)
 {
     if (!empty($_SESSION['payment_transaction']))
     {
         // Only the classes of the payment data are restored
-        return \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
+        $paymentTransaction = \PaynetEasy\PaynetEasyApi\Util\Serialization::unserialize($_SESSION['payment_transaction']);
+
+        // The signing key is not saved with the transaction: it is set again from the settings
+        if ($paymentTransaction instanceof PaymentTransaction)
+        {
+            $paymentTransaction->getQueryConfig()->setSigningKey($getQueryConfig()->getSigningKey());
+
+            return $paymentTransaction;
+        }
     }
 };
 
